@@ -1,5 +1,5 @@
 import { loader, type LoaderPlugin } from 'fumadocs-core/source';
-import { icons } from 'lucide-react';
+import { Compass, GitPullRequest, House, Rocket, SquareFunction, type LucideIcon } from 'lucide-react';
 import { createElement } from 'react';
 import { docsContentRoute, docsImageRoute } from './shared';
 import { defineDocs } from 'fumadocs-mdx/macro';
@@ -23,18 +23,30 @@ const docs = defineDocs({
     postprocess: {
       includeProcessedMarkdown: true,
     },
+    // The default plugins, but code blocks are highlighted when a page renders, not here (see
+    // lib/rehype-code-at-render.ts). Only the build reads these options, the pages never import them.
+    mdxOptions: async (environment) => {
+      const { applyMdxPreset } = await import('fumadocs-mdx/config');
+      const { rehypeCodeAtRender } = await import('./rehype-code-at-render');
+      return applyMdxPreset({ rehypeCodeOptions: false, rehypePlugins: [rehypeCodeAtRender] })(environment);
+    },
   },
   meta: {
     schema: metaSchema,
   },
 });
 
-// The `icon` of pages and folders is a Lucide icon name, or anything else shown as text.
+// The Lucide icons pages and folders can name. Importing the whole set instead puts every Lucide
+// icon, over 1500 modules, in each route the dev server compiles. A page using another icon needs
+// it added here.
+const icons: Record<string, LucideIcon> = { Compass, GitPullRequest, House, Rocket, SquareFunction };
+
+// The `icon` of pages and folders is one of `icons`, or anything else shown as text.
 function iconsPlugin(): LoaderPlugin {
   const replace = <T extends { icon?: unknown }>(node: T) => {
     const icon = node.icon;
     if (typeof icon === 'string') {
-      const Icon = icons[icon as keyof typeof icons];
+      const Icon = icons[icon];
       node.icon = Icon ? createElement(Icon) : createElement('span', { className: 'leading-none' }, icon);
     }
     return node;

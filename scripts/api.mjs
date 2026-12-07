@@ -58,7 +58,9 @@ function summary(text) {
   if (first.startsWith('```') || first.startsWith(':::')) return '';
   return first
     .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
-    .replace(/[`*_[\]]/g, '')
+    .replace(/[`*[\]]/g, '')
+    // an underscore around a word is emphasis, one inside a name like `set_schema` stays
+    .replace(/(?<!\w)_|_(?!\w)/g, '')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -325,7 +327,13 @@ function functionSection(title, fns, cls, ctx, config, h) {
 // Every member on one line each, grouped like the sections below and linking to them, so a class
 // can be read at a glance before its details.
 function summarySection(cls, others, ctx, h) {
+  // a member's realm is shown when its class does not already say it, like `Tome.client` among
+  // the server functions of Tome
+  const classRealms = new Set(cls.realms ?? []);
   const summaryBadges = (member) => [
+    ...(member.realms ?? [])
+      .filter((realm) => !classRealms.has(realm))
+      .map((realm) => ({ label: realm[0].toUpperCase() + realm.slice(1), variant: realm })),
     ...(member.yields ? [{ label: 'Yields', variant: 'yields' }] : []),
     ...(member.deprecated ? [{ label: 'Deprecated', variant: 'deprecated' }] : []),
   ];
@@ -405,7 +413,12 @@ function classBody(cls, ctx, config, nested, after = []) {
   ];
 }
 
-function filePage(title, classes, ctx, config, { icon, intro, outro, repository, lastModified }) {
+function filePage(title, fileClasses, ctx, config, { icon, intro, outro, repository, lastModified }) {
+  // the class the page is named after comes first and describes the page, or else the one with the
+  // most members, like `Page` before `Commit` on Tome's `Server`
+  const classes = [...fileClasses].sort(
+    (a, b) => (b.name === title) - (a.name === title) || memberCount(b) - memberCount(a),
+  );
   const nested = classes.length > 1;
   const source = nested ? undefined : sourceUrl(classes[0].source, config);
   pageTags = {};
@@ -516,7 +529,7 @@ function layoutChildren(node, dir, pages, names) {
 
 // The library itself: a single module is one page named after the library. Otherwise it is a
 // folder listing its modules, with the root init.luau first under the library's name.
-function layoutLibrary(root, outRoot, slug, title, pages, icon, names) {
+function layoutLibrary(root, outRoot, slug, title, pages, icon, names, order = []) {
   if (root.init && isLeaf(root)) {
     pages.push({ rel: root.init, file: path.join(outRoot, `${slug}.mdx`), title, icon });
     return;
@@ -533,7 +546,22 @@ function layoutLibrary(root, outRoot, slug, title, pages, icon, names) {
     pages.push({ rel: root.init, file: path.join(dir, 'index.mdx'), title });
     entries.push('index');
   }
-  writeMeta(dir, { title, ...(icon ? { icon } : {}), pages: [...entries, ...layoutChildren(root, dir, pages, names)] });
+  const children = layoutChildren(root, dir, pages, names);
+  writeMeta(dir, { title, ...(icon ? { icon } : {}), pages: [...entries, ...inOrder(children, dir, pages, order)] });
+}
+
+// The members of a class, to pick the class a page is named after.
+const memberCount = (cls) =>
+  cls.functions.length + cls.properties.length + cls.events.length + cls.types.length + cls.constants.length;
+
+// The pages of a library in the sidebar: the files `[pages]` names first, in its order, then the others.
+function inOrder(entries, dir, pages, order) {
+  const rank = (entry) => {
+    const page = pages.find((page) => page.file === path.join(dir, `${entry}.mdx`));
+    const index = page ? order.indexOf(page.rel) : -1;
+    return index === -1 ? order.length : index;
+  };
+  return [...entries].sort((a, b) => rank(a) - rank(b));
 }
 
 const urlOf = (file, outRoot) =>
@@ -679,9 +707,26 @@ export function writeApiPages(
   // the page of a file that is not a module's init and holds a single class takes that class's name
   const names = new Map();
   for (const [rel, fileClasses] of byFile) {
-    if (!isInit(path.basename(rel)) && fileClasses.length === 1) names.set(rel, fileClasses[0].name);
+    if (isInit(path.basename(rel))) continue;
+    if (fileClasses.length === 1) {
+      names.set(rel, fileClasses[0].name);
+      continue;
+    }
+    // a file holding several classes takes the name of the one it is named after, like `Funnel`
+    // for funnel.luau, which also holds `Run`
+    // and otherwise of the one with the most members, like `Builder` for the `Draft` before it
+    const own =
+      fileClasses.find((cls) => cls.name.toLowerCase() === stem(path.basename(rel)).toLowerCase()) ??
+      [...fileClasses].sort((a, b) => memberCount(b) - memberCount(a))[0];
+    names.set(rel, own.name);
   }
-  layoutLibrary(buildTree([...byFile.keys(), ...splitByFile.keys()]), outRoot, slug, title, pages, icon, names);
+  // the titles fumablox.toml gives in `[pages]`, like `"page.luau" = "Server"` in Tome
+  const order = Object.keys(config.pages ?? {});
+  for (const [rel, title] of Object.entries(config.pages ?? {})) {
+    if (!byFile.has(rel)) throw new Error(`[pages] in fumablox.toml names ${rel}, which documents no class`);
+    names.set(rel, title);
+  }
+  layoutLibrary(buildTree([...byFile.keys(), ...splitByFile.keys()]), outRoot, slug, title, pages, icon, names, order);
 
   const targets = new Map();
   // `Class.member` of the functions with a page of their own, to their page
@@ -721,7 +766,9 @@ export function writeApiPages(
     }
     const classes = byFile.get(page.rel);
     const content = filePage(page.title, classes, ctx, config, {
-      icon: page.icon,
+      // `pagesIcon` in fumablox.toml gives the pages next to the first one an icon in the sidebar,
+      // like `"SquareFunction"` for Table's, the icon the functions of Observe get
+      icon: page.icon ?? (path.basename(page.file) === 'index.mdx' ? undefined : config.pagesIcon),
       intro: i === 0 ? intro : [],
       outro: i === 0 ? outro : [],
       repository,
