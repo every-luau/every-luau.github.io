@@ -11,6 +11,7 @@ import { buttonVariants } from 'fumadocs-ui/components/ui/button';
 import { GitHubIcon, KindIcon, Member, Tag, type MemberKind } from '@/components/api';
 import { Heading } from 'fumadocs-ui/components/heading';
 import { getMDXComponents } from '@/components/mdx';
+import { cn } from '@/lib/cn';
 import type { Metadata } from 'next';
 import { createRelativeLink } from 'fumadocs-ui/mdx';
 import { isValidElement, type ComponentProps, type ReactNode } from 'react';
@@ -36,7 +37,8 @@ function textOf(node: ReactNode): string {
 }
 
 // The kind of each member of an API page, by the id of its heading: headings right under one of
-// the sections above.
+// the sections above, or under a section named after a builder, like `Builder` or `TagBuilder`,
+// where `:build` is a method and `.build` would be a function.
 function memberKinds(toc: TOCItemType[]): Map<string, MemberKind> {
   const kinds = new Map<string, MemberKind>();
   toc.forEach((item, i) => {
@@ -47,11 +49,16 @@ function memberKinds(toc: TOCItemType[]): Map<string, MemberKind> {
         break;
       }
     }
-    const kind = parent && parent.depth === item.depth - 1 ? sectionKinds[textOf(parent.title)] : undefined;
+    if (!parent || parent.depth !== item.depth - 1) return;
+    const title = textOf(item.title);
+    const called = title.startsWith(':') ? 'method' : title.startsWith('.') ? 'function' : undefined;
+    const kind = sectionKinds[textOf(parent.title)] ?? called;
     if (kind) kinds.set(item.url.slice(1), kind);
   });
   return kinds;
 }
+
+const memberName = (item: TOCItemType) => textOf(item.title).replace(/^[.:]/, '');
 
 type MemberTags = Record<string, { label: string; variant?: string }[]>;
 
@@ -63,19 +70,39 @@ function decorateToc(toc: TOCItemType[], kinds: Map<string, MemberKind>, tags: M
     const kind = kinds.get(id);
     if (!kind) return item;
 
-    const name = textOf(item.title).replace(/^[.:]/, '');
+    const name = memberName(item);
+    const badges = tags[id] ?? [];
+    // A name too long for the column breaks anywhere, and its last letters stay with the badges,
+    // so a badge never ends up alone on a line.
+    const end = badges.length > 0 ? Math.max(name.length - 6, 0) : name.length;
     return {
       ...item,
       title: (
-        <span key={item.url} className="inline-flex flex-wrap items-center gap-1.5">
-          <KindIcon kind={kind} />
-          <span className="font-mono text-[0.8125rem]">{name}</span>
-          {tags[id]?.map((tag) => (
-            <Tag key={tag.label} label={tag.label} variant={tag.variant} compact />
-          ))}
+        <span key={item.url} className="flex items-start gap-1.5">
+          <KindIcon kind={kind} className="mt-[3px]" />
+          <span className="min-w-0 font-mono text-[0.8125rem] break-all">
+            {name.slice(0, end)}
+            <span className="whitespace-nowrap">
+              {name.slice(end)}
+              {badges.map((tag) => (
+                <span key={tag.label} className="ms-1.5">
+                  <Tag label={tag.label} variant={tag.variant} compact />
+                </span>
+              ))}
+            </span>
+          </span>
         </span>
       ),
     };
+  });
+}
+
+// Whether a member and its badges are longer than a line of the default table of contents.
+function hasLongMember(toc: TOCItemType[], kinds: Map<string, MemberKind>, tags: MemberTags = {}): boolean {
+  return toc.some((item) => {
+    const id = item.url.slice(1);
+    const badges = (tags[id] ?? []).reduce((length, tag) => length + tag.label.length + 2, 0);
+    return kinds.has(id) && memberName(item).length + badges > 25;
   });
 }
 
@@ -102,6 +129,16 @@ export async function DocPage({ page }: { page: DocsPageType }) {
   return (
     <DocsPage
       toc={decorateToc(page.data.toc, kinds, page.data.memberTags)}
+      // The table of contents takes the free space on its right, up to the longest members on one
+      // line. On a smaller screen its column gets wider, only on the pages that need it.
+      tableOfContent={{
+        container: {
+          className: cn(
+            'w-full max-w-112 contain-inline-size',
+            hasLongMember(page.data.toc, kinds, page.data.memberTags) && 'min-[88rem]:layout:[--fd-toc-width:23rem]',
+          ),
+        },
+      }}
       full={page.data.full}
       footer={{ enabled: !repository }}
     >

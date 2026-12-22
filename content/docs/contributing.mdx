@@ -11,13 +11,13 @@ icon: GitPullRequest
 
 ## Setup
 
-every library lives in the [every](https://github.com/every-luau/every) repository. you need
+every library lives in the [libraries](https://github.com/every-luau/libraries) repository. you need
 [lune](https://github.com/lune-org/lune), pinned in its `ember.toml`, and
 [just](https://github.com/casey/just), which runs every command below
 
 <Files>
-  <Folder name="every" defaultOpen>
-    <Folder name="libraries" defaultOpen>
+  <Folder name="libraries" defaultOpen>
+    <Folder name="src" defaultOpen>
       <Folder name="Thread" />
       <Folder name="Signal" />
       <Folder name="..." />
@@ -28,7 +28,7 @@ every library lives in the [every](https://github.com/every-luau/every) reposito
   </Folder>
 </Files>
 
-- `libraries` has one folder per library, and each one is its own package
+- `src` has one folder per library, and each one is its own package
 - `template` is what `just new` copies to create a library
 - `scripts` has the lune scripts behind the `just` commands
 
@@ -64,7 +64,7 @@ install them. when you use another library, add it to the dependencies in your l
 ## Commands
 
 ```bash
-just new Name              # create libraries/Name from the template
+just new Name              # create src/Name from the template
 just test Signal           # run a library's tests
 just test-all              # run every library's tests
 just docs Signal           # check its documentation comments

@@ -122,7 +122,7 @@ function badgeLine(meta, config, extra) {
 function sourceUrl(source, config) {
   if (!source || !config.gitRepoUrl) return undefined;
   const repo = config.gitRepoUrl.replace(/\.git$/, '').replace(/\/$/, '');
-  // sourcePrefix is the library's folder in its repo, like `libraries/Signal/` in the monorepo.
+  // sourcePrefix is the library's folder in its repo, like `src/Signal/` in the libraries repository.
   const file = `${config.sourcePrefix ?? ''}${source.path.replaceAll('\\', '/')}`;
   return `${repo}/blob/${config.gitSourceBranch ?? 'main'}/${file}#L${source.line}`;
 }
@@ -170,6 +170,8 @@ const visible = (member) => !member.private && !member.ignore;
 // and prefixes its anchors with the class name.
 // A method named like another member of its class, like `Stream.property` and `:property`, gets
 // `-method` after its anchor so both headings keep their own.
+// A function of a category (`@category Builder`) named like another function of the page, like
+// the `build` of each builder of Chat, gets its category before its anchor: `ChannelBuilder-build`.
 function layout(cls, nested) {
   const id = (name) => (nested ? `${cls.name}-${name}` : name);
   const taken = new Set(
@@ -177,13 +179,29 @@ function layout(cls, nested) {
       .filter((member) => visible(member) && member.functionKind !== 'method')
       .map((member) => member.name),
   );
+  const count = new Map();
+  for (const fn of cls.functions.filter(visible)) count.set(fn.name, (count.get(fn.name) ?? 0) + 1);
   return {
     section: nested ? '###' : '##',
     member: nested ? '####' : '###',
     id,
-    fnId: (fn) => id(fn.functionKind === 'method' && taken.has(fn.name) ? `${fn.name}-method` : fn.name),
+    fnId: (fn) => {
+      if (fn.category && count.get(fn.name) > 1) return id(`${fn.category}-${fn.name}`);
+      return id(fn.functionKind === 'method' && taken.has(fn.name) ? `${fn.name}-method` : fn.name);
+    },
   };
 }
+
+// The categories of a class's functions, in the order of the source, like `Draft` then `Builder`
+// for Tome. Each one is a section of the page, see categorySection.
+function categoriesOf(fns) {
+  const bySource = (a, b) => a.source.path.localeCompare(b.source.path) || a.source.line - b.source.line;
+  return [...new Set([...fns].filter((fn) => fn.category).sort(bySource).map((fn) => fn.category))];
+}
+
+// The interface a category is named after, like `@interface Builder` for `@category Builder`: its
+// description opens the category's section instead of being listed with the types.
+const categoryType = (cls, category) => cls.types.find((type) => visible(type) && type.name === category);
 
 // A member's heading stays plain text: the docs page adds the icon of its kind (see
 // lib/docs-page.tsx), since headings also become the table of contents.
@@ -193,7 +211,8 @@ function memberHeading(h, label, name, id = h.id(name)) {
 }
 
 function typeSection(cls, ctx, config, h) {
-  const types = cls.types.filter(visible).sort(byName);
+  const categories = new Set(categoriesOf(cls.functions.filter(visible)));
+  const types = cls.types.filter((type) => visible(type) && !categories.has(type.name)).sort(byName);
   if (types.length === 0) return [];
   return [
     `${h.section} Types`,
@@ -308,19 +327,33 @@ function returnsSection(items, cls, ctx, config, h) {
   ];
 }
 
+// `owner` is what the signatures are called on: the class, or the builder of a category.
+function functionList(fns, owner, ctx, config, h) {
+  return fns.sort(byName).flatMap((fn) => {
+    const separator = fn.functionKind === 'method' ? ':' : '.';
+    return [
+      memberHeading(h, `${separator}${fn.name}`, fn.name, h.fnId(fn)),
+      '',
+      ...functionBody(fn, { owner, separator, name: fn.name }, ctx, config),
+    ];
+  });
+}
+
 function functionSection(title, fns, cls, ctx, config, h) {
   if (fns.length === 0) return [];
+  return [`${h.section} ${title}`, '', ...functionList(fns, cls.name, ctx, config, h)];
+}
+
+// The functions of a category, like the methods of Leaderboard's builder: a section named after
+// it whose anchor is the one of its interface, so [Builder] links here, opened by that interface's
+// description, and signatures called on it, like `Builder:set_order(...)`.
+function categorySection(category, fns, cls, ctx, config, h) {
+  const type = categoryType(cls, category);
   return [
-    `${h.section} ${title}`,
+    `${h.section} ${category} [#${h.id(category)}]`,
     '',
-    ...fns.sort(byName).flatMap((fn) => {
-      const separator = fn.functionKind === 'method' ? ':' : '.';
-      return [
-        memberHeading(h, `${separator}${fn.name}`, fn.name, h.fnId(fn)),
-        '',
-        ...functionBody(fn, { owner: cls.name, separator, name: fn.name }, ctx, config),
-      ];
-    }),
+    ...(type ? [...badgeLine(type, config), ...deprecation(type, ctx), markdown(type.description, ctx), ''] : []),
+    ...functionList(fns, category, ctx, config, h),
   ];
 }
 
@@ -355,13 +388,20 @@ function summarySection(cls, others, ctx, h) {
 
   const type = (member) => ({ kind: 'type', name: member.name, href: `#${h.id(member.name)}`, badges: summaryBadges(member) });
   const sorted = (members) => members.filter(visible).sort(byName);
+  const categories = categoriesOf(others);
+  const plain = others.filter((f) => !f.category);
+  const kindOf = (f) => (f.functionKind === 'method' ? 'method' : 'function');
 
   const groups = [
-    ['Types', sorted(cls.types).map(type)],
+    ['Types', sorted(cls.types.filter((t) => !categories.includes(t.name))).map(type)],
     ['Properties', sorted([...cls.properties, ...cls.constants]).map(value('property'))],
     ['Events', sorted(cls.events).map(value('event'))],
-    ['Functions', sorted(others.filter((f) => f.functionKind !== 'method')).map(fn('function'))],
-    ['Methods', sorted(others.filter((f) => f.functionKind === 'method')).map(fn('method'))],
+    ['Functions', sorted(plain.filter((f) => f.functionKind !== 'method')).map(fn('function'))],
+    ...categories.map((category) => [
+      category,
+      sorted(others.filter((f) => f.category === category)).map((f) => fn(kindOf(f))(f)),
+    ]),
+    ['Methods', sorted(plain.filter((f) => f.functionKind === 'method')).map(fn('method'))],
   ].filter(([, items]) => items.length > 0);
   if (groups.length === 0) return [];
 
@@ -408,8 +448,12 @@ function classBody(cls, ctx, config, nested, after = []) {
     ...valueSection('Events', cls.events, cls, ctx, config, h),
     ...valueSection('Constants', cls.constants, cls, ctx, config, h),
     ...enumSection(cls, ctx, config, h),
-    ...functionSection('Functions', detailed.filter((fn) => fn.functionKind !== 'method'), cls, ctx, config, h),
-    ...functionSection('Methods', detailed.filter((fn) => fn.functionKind === 'method'), cls, ctx, config, h),
+    ...functionSection('Functions', detailed.filter((fn) => !fn.category && fn.functionKind !== 'method'), cls, ctx, config, h),
+    // the builder comes before the methods of what it builds, in the order they are used
+    ...categoriesOf(detailed).flatMap((category) =>
+      categorySection(category, detailed.filter((fn) => fn.category === category), cls, ctx, config, h),
+    ),
+    ...functionSection('Methods', detailed.filter((fn) => !fn.category && fn.functionKind === 'method'), cls, ctx, config, h),
   ];
 }
 
@@ -712,11 +756,11 @@ export function writeApiPages(
       names.set(rel, fileClasses[0].name);
       continue;
     }
-    // a file holding several classes takes the name of the one it is named after, like `Funnel`
-    // for funnel.luau, which also holds `Run`
+    // a file holding several classes takes the name of the one it is named after, like `AnalysticFunnel`
+    // for funnel.luau, which also holds `FunnelRun`
     // and otherwise of the one with the most members, like `Builder` for the `Draft` before it
     const own =
-      fileClasses.find((cls) => cls.name.toLowerCase() === stem(path.basename(rel)).toLowerCase()) ??
+      fileClasses.find((cls) => cls.name.toLowerCase().endsWith(stem(path.basename(rel)).toLowerCase())) ??
       [...fileClasses].sort((a, b) => memberCount(b) - memberCount(a))[0];
     names.set(rel, own.name);
   }
@@ -744,8 +788,20 @@ export function writeApiPages(
       targets.set(cls.name, { url: urlOf(page.file, outRoot), nested: pageClasses.length > 1 });
     }
   }
+  // `Category.name` of the functions of a category, to their class and anchor, so [Builder:build]
+  // links to the heading of `build` in the Builder section of Leaderboard's page
+  const categoryTargets = new Map();
+  for (const cls of classes) {
+    const h = layout(cls, false);
+    for (const fn of cls.functions.filter((fn) => visible(fn) && fn.category)) {
+      categoryTargets.set(`${fn.category}.${fn.name}`, { cls: cls.name, id: h.fnId(fn) });
+    }
+  }
   const resolve = (text) =>
     text.replace(/@@\/([A-Za-z_]\w*)(?:#([\w.]+))?/g, (match, name, member) => {
+      const category = member && categoryTargets.get(`${name}.${member}`);
+      const owner = category && targets.get(category.cls);
+      if (owner) return `${owner.url}#${owner.nested ? `${category.cls}-${category.id}` : category.id}`;
       const target = targets.get(name);
       if (!target) return match;
       if (member && memberTargets.has(`${name}.${member}`)) return memberTargets.get(`${name}.${member}`);

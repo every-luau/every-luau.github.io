@@ -4,7 +4,7 @@
 //   node scripts/generate.mjs [librariesDir] [--all]
 //
 // librariesDir holds one folder per library, each with its own fumablox.toml.
-// CI clones the every monorepo and points it at every/libraries; locally, point it at ../libraries.
+// CI clones the libraries repository and points it at libraries/src; locally, point it at ../libraries/src.
 // A library is listed once its gitRepoUrl is a public GitHub repository and it documents
 // something; --all lists unpublished ones too, to preview them locally. Versions come from
 // ember. Set GH_TOKEN to avoid GitHub's rate limit.
@@ -92,9 +92,18 @@ const githubApi = (route) =>
   fetchJson(`https://api.github.com/${route}`, githubToken ? { Authorization: `Bearer ${githubToken}` } : {});
 const repoPath = (repository) => repository?.match(/github\.com\/([^/]+\/[^/.]+)/)?.[1];
 
+// Asked once per repository: the libraries share the monorepo, and one call each ran into the rate
+// limit of GitHub, which silently left the last ones out of the docs.
+const onGitHub = new Map();
+
 async function isOnGitHub(repository) {
-  const repo = repoPath(repository) && (await githubApi(`repos/${repoPath(repository)}`));
-  return Boolean(repo && !repo.private && !repo.archived);
+  const name = repoPath(repository);
+  if (!name) return false;
+  if (!onGitHub.has(name)) {
+    const repo = await githubApi(`repos/${name}`);
+    onGitHub.set(name, Boolean(repo && !repo.private && !repo.archived));
+  }
+  return onGitHub.get(name);
 }
 
 // When each source file last changed: its latest commit on GitHub, or in the local clone when
@@ -118,7 +127,7 @@ async function lastModified(repository, prefix, dir, files) {
   return dates;
 }
 
-// Where the library sits in its git checkout, like `libraries/Signal/` in the monorepo; empty when
+// Where the library sits in its git checkout, like `src/Signal/` in the libraries repository; empty when
 // it is the root of its repository or not a git checkout.
 function repoPrefix(dir) {
   try {
