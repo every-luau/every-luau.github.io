@@ -812,13 +812,14 @@ local scenes: { [string]: Scene } = {
 	},
 	AttributeEditor = { Size = { 350, 190 }, Story = "AttributeEditor" },
 	LogView = {
-		Size = { 510, 170 },
+		Size = { 510, 250 },
 		Build = function()
 			local now = 1798135200
 			return E.LogView({
-				Size = UDim2.fromOffset(460, 120),
+				Size = UDim2.fromOffset(460, 200),
 				Messages = {
 					{ Kind = "Output", Text = "Server started", Time = now },
+					{ Kind = "Command", Text = "workspace.Baseplate.Transparency = 0.5", Time = now + 0.05 },
 					{ Kind = "Info", Text = "Loaded 12 modules in 34 ms", Time = now + 0.12 },
 					{ Kind = "Output", Text = "Waiting for players", Time = now + 0.5, Count = 6 },
 					{
