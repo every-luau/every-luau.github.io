@@ -1,7 +1,28 @@
 import Link from 'next/link';
-import { ArrowRight, Package } from 'lucide-react';
+import { ArrowRight, Gamepad2, Library as LibraryIcon, Package, PanelsTopLeft } from 'lucide-react';
 import { getLibraries, type Library } from '@/lib/libraries';
 import { gitConfig } from '@/lib/shared';
+
+const projects = [
+  {
+    title: 'Libraries',
+    href: '/libraries',
+    icon: LibraryIcon,
+    description: 'Small, focused Luau libraries. Each one does a single thing and is installed on its own.',
+  },
+  {
+    title: 'Game Framework',
+    href: '/game-framework',
+    icon: Gamepad2,
+    description: 'The base of a Roblox game, with saved data, remotes, purchases and analytics already set up.',
+  },
+  {
+    title: 'Studio Elements',
+    href: '/studio-elements',
+    icon: PanelsTopLeft,
+    description: 'A UI kit for Roblox Studio plugins, from buttons to a whole Explorer or Properties panel.',
+  },
+];
 
 export default function HomePage() {
   const libraries = getLibraries();
@@ -13,12 +34,12 @@ export default function HomePage() {
           Every
         </h1>
         <p className="max-w-xl text-lg text-fd-muted-foreground">
-          A collection of small, focused Luau libraries for Roblox. Each one does a single thing, is fully
-          typed, and is documented from its source.
+          Open source tools to make Roblox games and Studio plugins in Luau: a collection of libraries, a
+          game framework and a UI kit.
         </p>
         <div className="flex flex-wrap gap-3">
           <Link
-            href="/getting-started"
+            href="/libraries/getting-started"
             className="get-started inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium text-fd-primary-foreground"
           >
             Get started
@@ -31,6 +52,20 @@ export default function HomePage() {
             View on GitHub
           </a>
         </div>
+      </section>
+
+      <section className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        {projects.map(({ title, href, icon: Icon, description }) => (
+          <Link
+            key={href}
+            href={href}
+            className="group flex flex-col gap-3 rounded-xl border bg-fd-card p-6 transition-colors hover:border-fd-primary/50 hover:bg-fd-accent/50"
+          >
+            <Icon className="size-6 text-fd-primary" />
+            <h2 className="text-lg font-semibold">{title}</h2>
+            <p className="text-sm text-fd-muted-foreground">{description}</p>
+          </Link>
+        ))}
       </section>
 
       <section className="flex flex-col gap-6">

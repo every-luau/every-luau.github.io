@@ -1,0 +1,14 @@
+{
+  "title": "Libraries",
+  "description": "Small Luau libraries",
+  "icon": "Library",
+  "root": true,
+  "pages": [
+    "index",
+    "getting-started",
+    "ideology",
+    "contributing",
+    "---Libraries---",
+    "...(packages)"
+  ]
+}

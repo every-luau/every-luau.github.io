@@ -1,0 +1,75 @@
+---
+title: Releases
+description: Link GitHub releases to the game, go back to an older version, and tell Discord.
+icon: Tag
+---
+
+With `repository = "owner/name"` under `[experience]`, GitHub and Roblox follow each other:
+
+| You | Then |
+| --- | --- |
+| publish the root place, from Studio or anywhere else | `embr dev` makes the next patch release, one or two minutes later |
+| publish a release on GitHub | the `release` workflow syncs `cloud.toml` and publishes the code to the root place |
+| publish a pre-release | the same, for the game of `[env.test]` |
+| make a release of a pre-release | the players get it |
+
+The line `Place version: 12` in a release says which version of the place it is. It is what stops
+one from starting the other again, so leave it there.
+
+Setup:
+
+1. Log in with `gh auth login`, and put the API key in `.env`. `embr run doctor` checks the key.
+2. Add the secret `ROBLOX_API_KEY` to the repository on GitHub.
+
+Good to know:
+
+- **A release keeps the map.** It downloads the last save of the place, replaces the code that
+  `default.project.json` owns, and publishes the result. Work saved in Studio but not published
+  goes out too, as with the Publish button.
+- **Close Studio first.** A session still open can save its older code over the release.
+- **`embr dev` has to run** for a publish to make a release. If it was closed, it catches up at the
+  next start, with one release for the newest version.
+- **The code of a release is the last commit on GitHub.** Push before you publish: the notes say
+  when something was missing.
+- **The release syncs `cloud.toml` as it is in its commit**, before the build, so a new item has its
+  id. What has `after_publish` goes out right after the publish. The ids are then committed to the
+  main branch: pull before you go on.
+- A draft is not published. Neither are the other places of `places`.
+- A pre-release needs a `universe` under `[env.test]`, and does nothing without it.
+
+## Go back
+
+`embr run rollback` shows the last published versions and puts the one you pick online again, map
+included. `embr run rollback 12` takes version 12, and `--env test` is for the test game. Prices,
+badges, configs and saved data stay as they are. Only new servers get the old version: restart
+the others from the Creator Hub.
+
+## Discord
+
+```toml
+[discord.players]
+events = ["release"]
+message = "<@&123456789> a new update is out!"
+color = "#5865F2"
+
+[discord.staff]
+events = ["release", "prerelease", "rollback"]
+title = "{tag} is version {version}"
+text = "{github}"
+```
+
+The webhooks go in the secret `DISCORD_WEBHOOK` on GitHub: one URL for every channel, or
+`players=URL staff=URL`. `embr run rollback` reads it from `.env`. Never put one in `cloud.toml`: who
+has the URL can write in the channel.
+
+| Field | What it is | Default |
+| --- | --- | --- |
+| `events` | `release`, `prerelease`, `rollback` | `["release"]` |
+| `title`, `text` | the embed. Its title opens the game | `{game} {tag}`, `{notes}` |
+| `message` | above the embed. Only this one can ping | none |
+| `color`, `image` | of the embed | none |
+| `username`, `avatar` | instead of the ones of the webhook | the webhook |
+
+They take `{game}`, `{tag}`, `{notes}`, `{version}`, `{play}` and `{github}`. `{notes}` is what you wrote in
+the release. When you wrote nothing, it is the commits since the last one, without `chore`, `docs`,
+`refactor` and the like.

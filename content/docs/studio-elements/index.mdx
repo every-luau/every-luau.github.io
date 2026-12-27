@@ -1,0 +1,36 @@
+---
+title: Overview
+description: A UI kit for Roblox Studio plugins.
+icon: House
+---
+
+Studio Elements has the pieces of a Studio plugin: buttons, fields, pickers, dialogs, and the panels it
+takes to build your own Explorer, Properties or Output. Every component follows the theme of Studio,
+dark or light, live.
+
+```lua
+local enabled = fluid.source(false)
+
+Elements.Background({
+	Elements.Header({ Text = "My plugin" }),
+	Elements.Checkbox({ Text = "Enabled", Value = enabled, Activated = enabled }),
+	Elements.Button({ Text = "Save", Variant = "Primary", Activated = save }),
+})
+```
+
+It is built on [fluid](https://github.com/ffrostfall/fluid), which keeps the interface up to date when a
+value changes.
+
+## Where to go next
+
+<Cards>
+  <Card title="Getting Started" href="/studio-elements/getting-started" description="Build the kit, put it in a plugin and show a first window." />
+  <Card title="Studio Panels" href="/studio-elements/panels" description="Build an Explorer, a Properties panel or an Output." />
+  <Card title="Icons" href="/studio-elements/studio-icons" description="Use the 826 icons of Studio by their name." />
+  <Card title="Search" href="/studio-elements/search" description="What the filters of the panels understand." />
+</Cards>
+
+Every component and hook has a page in the sidebar, generated from the comments in the
+[code](https://github.com/every-luau/studio-elements). Each component also has a story in `src/Stories`,
+to open with [UI Labs](https://github.com/PepeElToro41/ui-labs): `Showcase` puts them together in one
+window, and `Workbench` builds an Explorer, a Properties panel and an Output.

@@ -1,4 +1,8 @@
 {
   "title": "Docs",
-  "pages": ["overview", "getting-started", "ideology", "contributing", "---Libraries---", "...(libraries)"]
+  "pages": [
+    "libraries",
+    "game-framework",
+    "studio-elements"
+  ]
 }

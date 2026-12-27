@@ -1,0 +1,61 @@
+---
+title: Studio Panels
+description: Build your own Explorer, Properties or Output.
+icon: PanelsTopLeft
+---
+
+What it takes to build your own Explorer, Properties or Output:
+
+- [`TreeView`](/studio-elements/tree-view): a tree with icons, indent guides, Ctrl and Shift selection, renaming, dragging, a filter and the arrow keys
+- [`PropertyGrid`](/studio-elements/property-grid): rows grouped in sections, with the editor that suits each value. Vectors unfold into one row per number, values that differ show a dash, and one line shares the room between names and values in every section. With `Pinned`, a row can be pinned to the very top. Drag the name of a number to change it, and right click a name to copy its value, as text or as Luau code, or to put the default back
+- [`PropertyRow`](/studio-elements/property-row): one row of it, on its own
+- [`TagEditor`](/studio-elements/tag-editor): the tags as pills, with a button that adds one
+- [`AttributeEditor`](/studio-elements/attribute-editor): a row per attribute, and a form to add, rename or retype one. An attribute can be an enum of your own, with the values you list
+- [`LogView`](/studio-elements/log-view): messages with a kind, a time and a count, that follow the last line
+- [`VirtualList`](/studio-elements/virtual-list): a scrolling list that only builds the rows on screen
+- [`Toolbar`](/studio-elements/toolbar) and [`IconButton`](/studio-elements/icon-button): the strip at the top of a panel
+- [`ContextMenu`](/studio-elements/context-menu): the menu of a right click
+
+## Hooks
+
+Six hooks connect them to Studio:
+
+- [`useInstanceTree`](/studio-elements/use-instance-tree): children, names and class icons, kept up to date
+- [`useInstanceProperties`](/studio-elements/use-instance-properties): the properties of one or several instances, with undo if you name it
+- [`useInstanceTags`](/studio-elements/use-instance-tags): the tags of one or several instances
+- [`useInstanceAttributes`](/studio-elements/use-instance-attributes): their attributes. Roblox has no custom enum, so it is stored as a text, and `EnumsChanged` gives the lists of values for the plugin to save
+- [`useSelection`](/studio-elements/use-selection): the selection of Studio
+- [`useLogs`](/studio-elements/use-logs): the messages of the Output
+
+## Example
+
+An Explorer next to its Properties:
+
+```lua
+local selected, select = useSelection()
+local tree = useInstanceTree()
+
+Resizable({
+	Panels = {
+		{
+			Render = function()
+				return TreeView({
+					Roots = { workspace, game:GetService("ReplicatedStorage") },
+					GetChildren = tree.GetChildren,
+					GetText = tree.GetText,
+					GetIcon = tree.GetIcon,
+					Selected = selected,
+					SelectionChanged = select,
+				})
+			end,
+		},
+		{
+			Render = function()
+				return PropertyGrid({
+					Properties = useInstanceProperties(selected, { UndoName = "Change property" }),
+				})
+			end,
+		},
+	},
+})
+```

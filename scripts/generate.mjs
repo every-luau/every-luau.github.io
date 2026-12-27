@@ -1,5 +1,6 @@
-// Generates the docs of every published library into content/docs/(libraries)/<slug>,
-// and the list shown on the landing page into content/libraries.json.
+// Generates the docs of every published library into content/docs/libraries/(packages)/<slug>, the
+// list shown on the landing page into content/libraries.json, and the API of Studio Elements into
+// content/docs/studio-elements/(<section>).
 //
 //   node scripts/generate.mjs [librariesDir] [--all]
 //
@@ -8,6 +9,9 @@
 // A library is listed once its gitRepoUrl is a public GitHub repository and it documents
 // something; --all lists unpublished ones too, to preview them locally. Versions come from
 // ember. Set GH_TOKEN to avoid GitHub's rate limit.
+//
+// Studio Elements is read from a `studio-elements` folder next to the libraries repository, which is
+// where both CI and the local workspace have it.
 
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -20,7 +24,10 @@ const fumablox = path.resolve(import.meta.dirname, '../node_modules/@metricsrb/f
 const args = process.argv.slice(2);
 const includeUnpublished = args.includes('--all');
 const librariesDir = path.resolve(args.find((arg) => !arg.startsWith('--')) ?? 'libraries');
-const outRoot = path.resolve('content/docs/(libraries)');
+const docsRoot = path.resolve('content/docs');
+const outRoot = path.join(docsRoot, 'libraries/(packages)');
+const elementsDir = path.resolve(librariesDir, '../../studio-elements');
+const elementsRoot = path.join(docsRoot, 'studio-elements');
 const listPath = path.resolve('content/libraries.json');
 
 if (!fs.existsSync(librariesDir)) {
@@ -221,6 +228,18 @@ function installIntro(title, repository, packages) {
   ];
 }
 
+// What fumablox reads in the code of `dir`. It runs from there, so source paths are relative to it.
+function extractApi(dir, slug) {
+  const extractPath = path.join(os.tmpdir(), `fumablox-${slug}.json`);
+  execFileSync(process.execPath, [fumablox, 'extract', '--config', 'fumablox.toml', '--out', extractPath], {
+    cwd: dir,
+    stdio: 'inherit',
+  });
+  const extract = JSON.parse(fs.readFileSync(extractPath, 'utf8'));
+  fs.rmSync(extractPath, { force: true });
+  return extract;
+}
+
 const libraries = fs
   .readdirSync(librariesDir, { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
@@ -236,7 +255,7 @@ const documented = (dir) =>
     .readdirSync(path.join(dir, 'src'), { recursive: true })
     .some((file) => file.endsWith('.luau') && /@class\b/.test(fs.readFileSync(path.join(dir, 'src', file), 'utf8')));
 const pagesOf = Object.fromEntries(
-  libraries.filter(documented).map((dir) => [path.basename(dir), `/${slugify(path.basename(dir))}`]),
+  libraries.filter(documented).map((dir) => [path.basename(dir), `/libraries/${slugify(path.basename(dir))}`]),
 );
 
 const list = [];
@@ -252,14 +271,7 @@ for (const dir of libraries) {
   }
 
   console.log(`> ${title}`);
-  // Run from the library so source paths are relative to its folder; `prefix` places them in the repo.
-  const extractPath = path.join(os.tmpdir(), `fumablox-${slug}.json`);
-  execFileSync(process.execPath, [fumablox, 'extract', '--config', 'fumablox.toml', '--out', extractPath], {
-    cwd: dir,
-    stdio: 'inherit',
-  });
-  const extract = JSON.parse(fs.readFileSync(extractPath, 'utf8'));
-  fs.rmSync(extractPath, { force: true });
+  const extract = extractApi(dir, slug);
 
   // Scaffolded libraries of the monorepo have nothing documented until their code lands.
   if (extract.classes.length === 0) {
@@ -274,8 +286,8 @@ for (const dir of libraries) {
   const sources = [...new Set(extract.classes.map((cls) => cls.source.path.replaceAll('\\', '/')))];
   const href = writeApiPages(extract, { ...config, sourcePrefix: prefix }, {
     dir,
-    outRoot,
-    slug,
+    outRoot: docsRoot,
+    slug: `libraries/(packages)/${slug}`,
     title,
     intro,
     outro: examples(dir),
@@ -305,3 +317,52 @@ fs.writeFileSync(listPath, JSON.stringify(list, null, 2) + '\n');
 if (list.length === 0) {
   console.warn(`! no library on GitHub with a fumablox.toml in ${librariesDir}`);
 }
+
+// The API of Studio Elements: one sidebar folder for each of the `[sections]` of its fumablox.toml,
+// with a page for each module the section names. The pages around it are written by hand.
+async function generateElements() {
+  for (const entry of fs.readdirSync(elementsRoot, { withFileTypes: true })) {
+    if (entry.isDirectory()) fs.rmSync(path.join(elementsRoot, entry.name), { recursive: true });
+  }
+  if (!fs.existsSync(path.join(elementsDir, 'fumablox.toml'))) {
+    console.warn(`! no Studio Elements in ${elementsDir}, its API is left out`);
+    return;
+  }
+
+  const config = parse(fs.readFileSync(path.join(elementsDir, 'fumablox.toml'), 'utf8'));
+  if (!includeUnpublished && !(await isOnGitHub(config.gitRepoUrl))) {
+    console.log(`- ${config.title}: ${config.gitRepoUrl} is not a public GitHub repository, skipped`);
+    return;
+  }
+
+  console.log(`> ${config.title}`);
+  const extract = extractApi(elementsDir, 'studio-elements');
+  const byName = new Map(extract.classes.map((cls) => [cls.name, cls]));
+  const sources = [...new Set(extract.classes.map((cls) => cls.source.path.replaceAll('\\', '/')))];
+  // Without the repository, the dates come from the clone, not from one GitHub call per file.
+  const dates = await lastModified(undefined, '', elementsDir, sources);
+  const siblings = Object.fromEntries(
+    Object.values(config.sections)
+      .flat()
+      .map((name) => [name, `/studio-elements/${slugify(name)}`]),
+  );
+
+  for (const [title, names] of Object.entries(config.sections)) {
+    const classes = names.map((name) => {
+      const cls = byName.get(name);
+      if (!cls) throw new Error(`[sections] in fumablox.toml names ${name}, which is not documented`);
+      return cls;
+    });
+    writeApiPages({ ...extract, classes }, config, {
+      dir: elementsDir,
+      outRoot: docsRoot,
+      slug: `studio-elements/(${slugify(title)})`,
+      title,
+      repository: config.gitRepoUrl,
+      lastModified: dates,
+      siblings: Object.fromEntries(Object.entries(siblings).filter(([name]) => !names.includes(name))),
+    });
+  }
+}
+
+await generateElements();

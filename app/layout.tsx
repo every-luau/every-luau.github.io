@@ -21,7 +21,7 @@ export const metadata: Metadata = {
     default: appName,
     template: `%s | ${appName}`,
   },
-  description: 'Small, focused Luau libraries for Roblox.',
+  description: 'Luau libraries, a game framework and a Studio plugin UI kit for Roblox.',
 };
 
 export default function Layout({ children }: LayoutProps<'/'>) {

@@ -1,5 +1,27 @@
 import { loader, type LoaderPlugin } from 'fumadocs-core/source';
-import { Compass, GitPullRequest, House, Rocket, SquareFunction, type LucideIcon } from 'lucide-react';
+import {
+  Blocks,
+  Bug,
+  ChartLine,
+  Cloud,
+  Compass,
+  Copy,
+  Database,
+  Gamepad2,
+  GitPullRequest,
+  House,
+  Layers,
+  Library,
+  Network,
+  PanelsTopLeft,
+  Rocket,
+  Search,
+  ShieldCheck,
+  SquareFunction,
+  Tag,
+  Terminal,
+  type LucideIcon,
+} from 'lucide-react';
 import { createElement } from 'react';
 import { docsContentRoute, docsImageRoute } from './shared';
 import { defineDocs } from 'fumadocs-mdx/macro';
@@ -39,7 +61,28 @@ const docs = defineDocs({
 // The Lucide icons pages and folders can name. Importing the whole set instead puts every Lucide
 // icon, over 1500 modules, in each route the dev server compiles. A page using another icon needs
 // it added here.
-const icons: Record<string, LucideIcon> = { Compass, GitPullRequest, House, Rocket, SquareFunction };
+const icons: Record<string, LucideIcon> = {
+  Blocks,
+  Bug,
+  ChartLine,
+  Cloud,
+  Compass,
+  Copy,
+  Database,
+  Gamepad2,
+  GitPullRequest,
+  House,
+  Layers,
+  Library,
+  Network,
+  PanelsTopLeft,
+  Rocket,
+  Search,
+  ShieldCheck,
+  SquareFunction,
+  Tag,
+  Terminal,
+};
 
 // The `icon` of pages and folders is one of `icons`, or anything else shown as text.
 function iconsPlugin(): LoaderPlugin {
@@ -57,8 +100,7 @@ function iconsPlugin(): LoaderPlugin {
 // See https://fumadocs.dev/docs/headless/source-api for more info
 export const source = loader({
   baseUrl: '/',
-  // Every page is at the root, like /clock or /ideology. The overview is /overview, since / is the
-  // home page.
+  // Every page is under its project, like /libraries/clock or /game-framework/features.
   url: (slugs) => `/${slugs.join('/')}`,
   source: docs.toFumadocsSource(),
   plugins: [iconsPlugin()],

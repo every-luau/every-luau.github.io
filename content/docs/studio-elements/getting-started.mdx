@@ -1,0 +1,105 @@
+---
+title: Getting Started
+description: Build the kit, put it in a plugin and show a first window.
+icon: Rocket
+---
+
+<Steps>
+<Step>
+
+### Build the kit
+
+It is not on a registry yet, so build it from its repository, with
+[embr](https://github.com/ember-luau/ember/releases/latest):
+
+```bash
+git clone https://github.com/every-luau/studio-elements.git
+cd studio-elements
+embr install
+embr run build
+```
+
+</Step>
+<Step>
+
+### Put it in your plugin
+
+Open the `game.rbxl` you just made, and copy `ServerStorage.studio_elements` into the folder of your
+plugin.
+
+</Step>
+<Step>
+
+### Show a window
+
+```lua
+local Elements = require(script.Parent.studio_elements)
+local fluid = require(script.Parent.studio_elements.RobloxPackages.fluid)
+
+local widget = plugin:CreateDockWidgetPluginGuiAsync(
+	"MyPlugin",
+	DockWidgetPluginGuiInfo.new(Enum.InitialDockState.Float, true, false, 320, 240)
+)
+widget.Title = "My plugin"
+
+fluid.mount(function()
+	local enabled = fluid.source(false)
+	local toasts = Elements.useToasts()
+
+	return Elements.Background({
+		Elements.Header({ Text = "My plugin" }),
+		Elements.Checkbox({ Text = "Enabled", Value = enabled, Activated = enabled }),
+		Elements.Button({
+			Text = "Save",
+			Variant = "Primary",
+			Activated = function()
+				toasts.Show({ Text = "Saved", Kind = "Success" })
+			end,
+		}),
+		Elements.Toaster({ Toasts = toasts }),
+	})
+end, widget)
+```
+
+</Step>
+</Steps>
+
+<Callout type="warn" title="One copy of fluid">
+  Use the fluid inside `studio_elements`, as above. A second copy has its own state, and the components do
+  not see its values change.
+</Callout>
+
+## Values
+
+A prop typed `UsedAs<T>` takes a plain value, a function that reads one, such as a `fluid.source`, or a
+Charm atom. The component follows the last two.
+
+Components do not keep their own value. A `Checkbox` shows its `Value` and calls `Activated` with the next
+one, so passing the same source to both is enough. [CommonProps](/studio-elements/common-props) lists the
+props every component takes, such as `Size` and `LayoutOrder`.
+
+The examples of the component pages come from inside the kit, so they require `@components/Button` and
+the like. In your plugin, write `Elements.Button` instead.
+
+## Mouse cursors
+
+Components change the cursor when they can reach your plugin. Build the interface inside
+`PluginContext.Provide` to give it to them:
+
+```lua
+fluid.mount(function()
+	return Elements.PluginContext.Provide({ Plugin = plugin }, function()
+		return Elements.Background({
+			-- ...
+		})
+	end)
+end, widget)
+```
+
+## Keyboard
+
+Roblox only sends key presses to a plugin window through the element under the
+pointer. Escape, Enter and the arrow keys therefore work in an open popup while
+the pointer is over the window, and the arrow keys do nothing while a text field
+has focus. `CodeEditor` works around it: Up and Down move in the suggestions, except
+Up on the first line of the code.

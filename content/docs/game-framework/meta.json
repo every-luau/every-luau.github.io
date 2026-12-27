@@ -1,0 +1,26 @@
+{
+  "title": "Game Framework",
+  "description": "The base of a Roblox game",
+  "icon": "Gamepad2",
+  "root": true,
+  "pages": [
+    "index",
+    "getting-started",
+    "how-it-works",
+    "commands",
+    "---Make a game---",
+    "features",
+    "interfaces",
+    "network",
+    "saved-data",
+    "analytics",
+    "admin-and-debug",
+    "---Roblox---",
+    "cloud",
+    "releases",
+    "---Reference---",
+    "addons",
+    "packages",
+    "rules"
+  ]
+}

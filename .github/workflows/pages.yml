@@ -35,6 +35,9 @@ jobs:
       - name: Clone the libraries repository
         run: git clone --quiet --filter=blob:none "https://github.com/${{ github.repository_owner }}/libraries.git" libraries
 
+      - name: Clone Studio Elements
+        run: git clone --quiet --filter=blob:none "https://github.com/${{ github.repository_owner }}/studio-elements.git" studio-elements
+
       - run: npm ci
       - run: npm run generate -- libraries/src
         env:

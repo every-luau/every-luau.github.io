@@ -608,8 +608,9 @@ function inOrder(entries, dir, pages, order) {
   return [...entries].sort((a, b) => rank(a) - rank(b));
 }
 
+// A folder in parentheses, like `(packages)`, only groups pages: Fumadocs leaves it out of the address.
 const urlOf = (file, outRoot) =>
-  ['', ...path.relative(outRoot, file).replace(/\.mdx$/, '').split(path.sep).filter((s) => s !== 'index')].join('/');
+  ['', ...path.relative(outRoot, file).replace(/\.mdx$/, '').split(path.sep).filter((s) => s !== 'index' && !/^\(.*\)$/.test(s))].join('/');
 
 // Splits `a, b: (x, y) -> z` on the commas that are not nested in brackets. The `>` of `->`
 // is not a closing bracket.

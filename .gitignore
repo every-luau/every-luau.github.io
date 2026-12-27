@@ -24,8 +24,10 @@ yarn-error.log*
 .env*.local
 .vercel
 next-env.d.ts
-# monorepo cloned by CI, and what scripts/generate.mjs generates from it
+# repositories cloned by CI, and what scripts/generate.mjs generates from it
 /every/
 /libraries/
-/content/docs/(libraries)/
+/studio-elements/
+/content/docs/libraries/(packages)/
+/content/docs/studio-elements/(*)/
 /content/libraries.json

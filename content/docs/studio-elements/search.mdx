@@ -1,0 +1,24 @@
+---
+title: Search
+description: What the filters of the panels understand.
+icon: Search
+---
+
+The filter of `PropertyGrid`, and the one of `TreeView` with `Matches = tree.Matches`,
+understand more than names. Words that follow each other all have to match, and `or`
+and parentheses work in both.
+
+| In the tree | Finds |
+| --- | --- |
+| `is:BasePart` | a class, and the ones that inherit from it |
+| `tag:Door` | a tag |
+| `Transparency > 0.5` | a property or an attribute: `=`, `~=`, `>`, `>=`, `<`, `<=` |
+| `Size.X = 4` | one part of a value |
+| `Cart.*`, `Cart.**` | the children, or everything inside |
+
+| In the properties | Finds |
+| --- | --- |
+| `modified` | what is not at its default value |
+| `mixed` | what differs in the selection |
+| `> 10`, `Size.X > 4` | a value |
+| `is:pinned`, `is:readonly`, `is:Color3` | a state or a type |

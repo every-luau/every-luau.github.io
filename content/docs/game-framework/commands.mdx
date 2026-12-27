@@ -1,0 +1,34 @@
+---
+title: Commands
+description: What each embr command of the project does.
+icon: Terminal
+---
+
+`dev`, `build`, `test`, `fmt`, `serve` and `start` work without `run`. The others need it.
+
+| Command | What it does |
+| --- | --- |
+| `embr run setup` | for a new computer: installs the packages and tools, the Rojo plugin of Studio and the editor's copies of larvae and Rojo. Then it asks for what `cloud.toml` and `.env` miss |
+| `embr dev` | cleans, builds, then watches the files, the packages and Studio. |
+| `embr build` | cleans, then makes `game.rbxl` |
+| `embr run new Shop` | makes the five files of a feature. `embr run new Shop Service` makes only this one and the ones it requires |
+| `embr run studio`, `game`, `dashboard` | opens the game there, with the `universe` of `cloud.toml`. Takes the name of another place, and `--env test` |
+| `embr fmt` | larvae fmt |
+| `embr run verify` | the format, `check`, `lint`, `typecheck` and `specs`, in a few seconds. Run it before you push |
+| `embr run check` | routes, requires, `packages.toml` and `cloud.toml` |
+| `embr run lint` | larvae lint, with the [rules](/game-framework/rules) of this project |
+| `embr run typecheck` | luau-lsp, the same errors the editor shows |
+| `embr run specs` | `tests/lune` |
+| `embr test` | builds the place and runs `tests/engine` in a Studio of its own |
+| `embr run add scope/name` | adds a package. `wally:scope/name` takes it from another index. A new every-luau library goes to `ember.toml` only |
+| `embr run remove badge` | removes one, by its alias |
+| `embr run packages` | brings `packages.toml` and `ember.toml` together, then installs |
+| `embr run plan`, `sync`, `wait`, `import`, `doctor` | short forms of `embr run cloud <command>`, see [Cloud](/game-framework/cloud) |
+| `embr run release watch` | makes a GitHub release when the place is published. `embr dev` runs it |
+| `embr run rollback` | puts an older published version of the game online again |
+| `embr run clean` | deletes what the build writes |
+| `embr run sourcemap` | writes `sourcemap.json` again |
+| `embr run lsp` | updates the editor's copies of larvae and Rojo |
+
+`studio`, `game` and `dashboard` open the `universe` of `cloud.toml`. Add `--env test` for the test
+game, or the name of another place: `embr run studio arena`.
