@@ -7,6 +7,7 @@ import { File, Files, Folder } from 'fumadocs-ui/components/files';
 import { Tab, Tabs } from 'fumadocs-ui/components/tabs';
 import { Badges, Signature, Summary, TypeCode } from '@/components/api';
 import { CodeAtRender } from '@/components/code';
+import { Preview } from '@/components/preview';
 import type { MDXComponents } from 'mdx/types';
 
 export function getMDXComponents(components?: MDXComponents) {
@@ -28,6 +29,7 @@ export function getMDXComponents(components?: MDXComponents) {
     Summary,
     TypeCode,
     CodeAtRender,
+    Preview,
     ...components,
   } satisfies MDXComponents;
 }

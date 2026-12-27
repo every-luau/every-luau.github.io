@@ -362,6 +362,19 @@ async function generateElements() {
       lastModified: dates,
       siblings: Object.fromEntries(Object.entries(siblings).filter(([name]) => !names.includes(name))),
     });
+    addPreviews(path.join(elementsRoot, `(${slugify(title)})`), names);
+  }
+}
+
+// Shows what each component looks like at the top of its page, see scripts/previews.
+function addPreviews(dir, names) {
+  const sizes = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'previews/sizes.json'), 'utf8'));
+  for (const name of names.filter((name) => sizes[name])) {
+    const file = path.join(dir, `${slugify(name)}.mdx`);
+    const [width, height] = sizes[name];
+    const page = fs.readFileSync(file, 'utf8');
+    const preview = `<Preview name="${name}" width={${width}} height={${height}} />`;
+    fs.writeFileSync(file, page.replace(/^\{\/\* @generated .*$/m, (line) => `${line}\n\n${preview}`));
   }
 }
 
