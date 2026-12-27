@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "generate": "node scripts/generate.mjs",
-    "dev": "next dev",
+    "docs": "node scripts/docs.mjs",
+    "dev": "node scripts/docs.mjs --dev",
     "build": "next build",
     "start": "next start",
     "types:check": "next typegen && tsc --noEmit",

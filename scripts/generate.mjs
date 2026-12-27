@@ -1,6 +1,6 @@
-// Generates the docs of every published library into content/docs/libraries/(packages)/<slug>, the
-// list shown on the landing page into content/libraries.json, and the API of Studio Elements into
-// content/docs/studio-elements/(<section>).
+// Generates the docs of every published library into content/docs/libraries/(packages)/<slug>, and
+// the API of Studio Elements into content/docs/studio-elements/(<section>). The handwritten pages
+// around them are copied from the `docs` folder of each project, see scripts/docs.mjs.
 //
 //   node scripts/generate.mjs [librariesDir] [--all]
 //
@@ -19,6 +19,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { parse } from 'smol-toml';
 import { writeApiPages } from './api.mjs';
+import { copyDocs } from './docs.mjs';
 
 const fumablox = path.resolve(import.meta.dirname, '../node_modules/@metricsrb/fumablox/dist/cli.js');
 const args = process.argv.slice(2);
@@ -28,13 +29,13 @@ const docsRoot = path.resolve('content/docs');
 const outRoot = path.join(docsRoot, 'libraries/(packages)');
 const elementsDir = path.resolve(librariesDir, '../../studio-elements');
 const elementsRoot = path.join(docsRoot, 'studio-elements');
-const listPath = path.resolve('content/libraries.json');
 
 if (!fs.existsSync(librariesDir)) {
   console.error(`✗ no libraries directory at ${librariesDir}`);
   process.exit(1);
 }
 
+copyDocs(path.resolve(librariesDir, '../..'));
 fs.rmSync(outRoot, { recursive: true, force: true });
 fs.mkdirSync(outRoot, { recursive: true });
 
@@ -284,7 +285,7 @@ for (const dir of libraries) {
   const packages = await findPackages(dir);
   const intro = installIntro(title, config.gitRepoUrl, packages);
   const sources = [...new Set(extract.classes.map((cls) => cls.source.path.replaceAll('\\', '/')))];
-  const href = writeApiPages(extract, { ...config, sourcePrefix: prefix }, {
+  writeApiPages(extract, { ...config, sourcePrefix: prefix }, {
     dir,
     outRoot: docsRoot,
     slug: `libraries/(packages)/${slug}`,
@@ -296,23 +297,13 @@ for (const dir of libraries) {
     siblings: Object.fromEntries(Object.entries(pagesOf).filter(([name]) => name !== path.basename(dir))),
   });
 
-  const library = {
-    title,
-    slug,
-    href,
-    description: config.description ?? '',
-    repository,
-    packages,
-  };
-
-  list.push(library);
+  list.push(slug);
 }
 
 fs.writeFileSync(
   path.join(outRoot, 'meta.json'),
-  JSON.stringify({ title: 'Libraries', pages: list.map((library) => library.slug) }, null, 2) + '\n',
+  JSON.stringify({ title: 'Libraries', pages: list }, null, 2) + '\n',
 );
-fs.writeFileSync(listPath, JSON.stringify(list, null, 2) + '\n');
 
 if (list.length === 0) {
   console.warn(`! no library on GitHub with a fumablox.toml in ${librariesDir}`);

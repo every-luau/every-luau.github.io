@@ -27,7 +27,6 @@ next-env.d.ts
 # repositories cloned by CI, and what scripts/generate.mjs generates from it
 /every/
 /libraries/
+/game-framework/
 /studio-elements/
-/content/docs/libraries/(packages)/
-/content/docs/studio-elements/(*)/
-/content/libraries.json
+/content/docs/*/

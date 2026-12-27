@@ -7,7 +7,7 @@ on:
   # Publishing to a registry does not push anything, so check for new releases regularly.
   schedule:
     - cron: "0 */6 * * *"
-  # Sent by the monorepo's CI when its main branch changes.
+  # Sent by the CI of the projects when their docs change.
   repository_dispatch:
     types: [library-updated]
 
@@ -37,6 +37,9 @@ jobs:
 
       - name: Clone Studio Elements
         run: git clone --quiet --filter=blob:none "https://github.com/${{ github.repository_owner }}/studio-elements.git" studio-elements
+
+      - name: Clone the game framework
+        run: git clone --quiet --filter=blob:none "https://github.com/${{ github.repository_owner }}/game-framework.git" game-framework
 
       - run: npm ci
       - run: npm run generate -- libraries/src
