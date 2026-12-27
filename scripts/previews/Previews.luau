@@ -730,7 +730,6 @@ local scenes: { [string]: Scene } = {
 			Instance.new("PointLight").Parent = door
 			fluid.cleanup(house)
 
-			local tree = E.useInstanceTree()
 			return E.Card({
 				Size = UDim2.fromOffset(280, 170),
 				AutomaticSize = Enum.AutomaticSize.None,
@@ -738,9 +737,15 @@ local scenes: { [string]: Scene } = {
 					Size = UDim2.fromScale(1, 1),
 					Roots = { house },
 					Expanded = { house, walls, door },
-					GetChildren = tree.GetChildren,
-					GetText = tree.GetText,
-					GetIcon = tree.GetIcon,
+					GetChildren = function(item)
+						return item:GetChildren()
+					end,
+					GetText = function(item)
+						return item.Name
+					end,
+					GetIcon = function(item)
+						return game:GetService("StudioService"):GetClassIcon(item.ClassName)
+					end,
 					Selected = { door },
 				}),
 			})
@@ -805,28 +810,7 @@ local scenes: { [string]: Scene } = {
 			)
 		end,
 	},
-	AttributeEditor = {
-		Size = { 350, 190 },
-		Build = function()
-			local sword = Instance.new("Folder")
-			sword:SetAttribute("Rarity", "Epic")
-			sword:SetAttribute("Damage", 25)
-			sword:SetAttribute("Glow", Color3.fromRGB(80, 170, 255))
-			sword:SetAttribute("Finish", Enum.Material.Neon)
-			local attributes = E.useInstanceAttributes(function()
-				return { sword }
-			end, { Enums = { Rarity = { "Common", "Rare", "Epic", "Legendary" } } })
-			return frame(
-				300,
-				140,
-				E.AttributeEditor({
-					Attributes = attributes.Items,
-					Saved = attributes.Save,
-					Removed = attributes.Remove,
-				})
-			)
-		end,
-	},
+	AttributeEditor = { Size = { 350, 190 }, Story = "AttributeEditor" },
 	LogView = {
 		Size = { 510, 170 },
 		Build = function()
