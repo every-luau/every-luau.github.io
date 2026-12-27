@@ -414,12 +414,13 @@ local scenes: { [string]: Scene } = {
 	TextArea = { Size = { 330, 175 }, Story = "TextArea" },
 	NumericInput = { Size = { 330, 215 }, Story = "NumericInput" },
 	VectorInput = {
-		Size = { 300, 120 },
+		Size = { 300, 150 },
 		Build = function()
 			return stack(
 				220,
 				E.VectorInput({ Size = UDim2.new(1, 0, 0, 24), Value = Vector3.new(0, 4, 0) }),
-				E.VectorInput({ Size = UDim2.new(1, 0, 0, 24), Value = UDim2.new(1, -16, 0, 24) })
+				E.VectorInput({ Size = UDim2.new(1, 0, 0, 24), Value = UDim2.new(1, -16, 0, 24) }),
+				E.VectorInput({ Size = UDim2.new(1, 0, 0, 24), Value = Vector2.new(0.5, 1), Disabled = true })
 			)
 		end,
 	},
@@ -793,7 +794,15 @@ local scenes: { [string]: Scene } = {
 	TagEditor = {
 		Size = { 350, 120 },
 		Build = function()
-			return frame(300, 70, E.TagEditor({ Tags = { "Door", "Enemy", { Name = "Light", IsMixed = true } } }))
+			return frame(
+				300,
+				70,
+				E.TagEditor({
+					Tags = { "Door", "Enemy", { Name = "Light", IsMixed = true } },
+					Added = nothing,
+					Removed = nothing,
+				})
+			)
 		end,
 	},
 	AttributeEditor = {
