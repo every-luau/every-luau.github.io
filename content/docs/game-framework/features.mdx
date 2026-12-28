@@ -1,0 +1,107 @@
+---
+source: "https://github.com/every-luau/every-luau.github.io/blob/main/content/docs/game-framework/features.mdx"
+title: Features
+description: One folder per thing in your game. Name the files well, and the framework does the rest.
+icon: Blocks
+---
+
+A shop is a feature. So are quests, pets, the round, the daily reward. Each is a folder of
+`src/features` with everything about it inside, so you always know where to look, and deleting the
+folder deletes the feature.
+
+If you have not made one yet, [Your First Feature](/game-framework/first-feature) is the best way to
+understand this page.
+
+## Which file do I open?
+
+| You are writing | It goes in | Which never |
+| --- | --- | --- |
+| a rule: who may buy, what it costs, what is saved | `ShopService` | trusts a price or a reward sent by a client |
+| what happens on a click, or when the server answers | `ShopController` | makes instances of the screen |
+| what the window looks like | `ShopInterface`, see [Interfaces](/game-framework/interfaces) | uses the network, or requires its controller |
+| a new message between client and server | `ShopNetwork`, see [Network](/game-framework/network) | |
+| a number you will want to tune | `ShopConstants` | holds a secret: every client can read it |
+
+`embr run new Shop` makes all five. Delete the ones you do not need: a feature with only a Service is
+fine.
+
+## The name decides where it runs
+
+| File | Goes to |
+| --- | --- |
+| `ShopService.luau`, or anything in `server/` | the server |
+| `ShopController.luau`, `ShopInterface.luau`, or anything in `client/` | the client |
+| anything else, or in `shared/` | both |
+
+For a single file, `Shop@server.luau` works too. When in doubt, `rogen where <file>` tells you.
+
+<Callout type="warn" title="Name your server code">
+  A server file that is not named `*Service` and is not in `server/` goes to every client, and
+  exploiters can read it.
+</Callout>
+
+## What the framework calls for you
+
+A module is a plain table. Add one of these methods and it gets called. There is nothing to connect,
+and nothing to disconnect.
+
+```luau title="ShopService.luau"
+const ShopService = {}
+
+function ShopService.init()
+	ShopNetwork.Buy:on_invoke(function(player, item)
+		return ShopService.buy(player, item)
+	end)
+end
+
+function ShopService:player_added(player: Player)
+	print(`{player.Name} can shop`)
+end
+
+return ShopService
+```
+
+| You want to | Write |
+| --- | --- |
+| connect remotes and set up products | `init(self)` |
+| use the other features | `start(self)` |
+| do something for each player | `player_added(self, player)`, `player_removing(self, player)` |
+| do something at each spawn | `character_added(self, player, character)`, `character_removing(self, player, character)` |
+| do something every frame | `heartbeat(self, delta_time)`, or `pre_simulation` and `post_simulation` |
+| move the camera or the screen every frame | `pre_render(self, delta_time)` or `pre_animation`, on the client only |
+| finish something before the server closes | `closing(self)`, on the server only. The server waits for it |
+
+`player_added` also runs for the players who were there first, which `Players.PlayerAdded` forgets.
+
+### init or start?
+
+`init` runs one module at a time, before the network opens. It is the place to say what you listen
+to. If it waits, the whole game waits, so keep it short.
+
+`start` runs for all modules at once, when every `init` is done. Everything is ready, and you can wait
+as long as you like.
+
+If one module must init before another, name it in `dependencies = { Other }`, or give it a higher
+`priority`. The default is 0. You will rarely need either.
+
+## Require something
+
+Always use an alias, never `script.Parent`:
+
+| Alias | What it finds |
+| --- | --- |
+| `@features/Shop/ShopConstants` | your features |
+| `@pkg/signal` | the libraries |
+| `@addons/server/profile` | the [addons](/game-framework/addons) |
+| `@serverpkg/...`, `@luau/png` | server only packages, and packages in pure Luau |
+
+A client file that requires a server one fails `embr run check`, before it fails in the game.
+
+## Code style
+
+`embr fmt` takes care of the layout. The rest is habit:
+
+- Start each file with `--!strict`.
+- Use `const`, and `local` only for what is assigned again.
+- `snake_case` for functions, variables and fields, `PascalCase` for modules, types and remotes, `UPPER_CASE` for constants.
+- Leave early with a guard instead of nesting.

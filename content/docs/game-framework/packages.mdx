@@ -1,0 +1,44 @@
+---
+source: "https://github.com/every-luau/every-luau.github.io/blob/main/content/docs/game-framework/packages.mdx"
+title: Packages
+description: What is installed already, and how to add what is not.
+icon: Library
+---
+
+All the [libraries](/libraries) of every-luau are installed. Require one, and that is it:
+
+```luau
+const Signal = require("@pkg/signal")
+```
+
+You do not know which one? [What to Use](/game-framework/what-to-use) goes from what you want to do to the
+library that does it.
+
+## Add another package
+
+```console
+embr run add wally:axp3cter/lync
+```
+
+This adds a line to `packages.toml` and installs it. You can write the line yourself instead, and
+`embr dev` installs it when you save:
+
+```toml title="packages.toml"
+[wally]
+lync = "axp3cter/lync@^"
+```
+
+The left side is the name you require, `@pkg/lync`, in snake_case. To take a package away, use
+`embr run remove lync`.
+
+Before you add one, look twice at [What to Use](/game-framework/what-to-use). Two libraries that do the
+same thing make a game harder to read, and players download both.
+
+## Good to know
+
+- Commit `src/packages`. GitHub does not install the packages, it uses yours.
+- The every-luau libraries are only in `ember.toml`. Write one in `packages.toml` to pin another version.
+  Taking the line away keeps that version.
+- What `embr add` or `embr update` writes in `ember.toml` comes back to `packages.toml`, which wins when
+  both changed.
+- The `every/*` packages need `embr auth login`.

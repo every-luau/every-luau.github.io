@@ -1,0 +1,59 @@
+---
+source: "https://github.com/every-luau/every-luau.github.io/blob/main/content/docs/game-framework/analytics.mdx"
+title: Analytics
+description: Know where players give up, so you fix the right thing.
+icon: ChartLine
+---
+
+If half of your players leave before the first minute, a new map will not help. A funnel tells you: it
+is a list of steps, and how many players reach each one. You read it on the Creator Hub, under Funnels.
+
+## Already counted
+
+You have this without a line of code: who joins, who stays 1, 5 and 15 minutes, and who buys with
+Robux.
+
+Roblox records nothing in Studio, so publish before you look for numbers.
+
+## Follow your tutorial
+
+Put your steps in order, at the top of `src/addons/server/funnels.luau`:
+
+```luau
+const TUTORIAL = { "Joined", "First quest", "First win" }
+```
+
+Then say when a player does one, on the server:
+
+```luau
+const Funnels = require("@addons/server/funnels")
+
+Funnels.tutorial:step(player, "First win")
+```
+
+The step with the biggest drop is the one to work on.
+
+## Follow your shop
+
+Do players not open the shop, or do they open it and buy nothing? The first is a problem of button,
+the second of prices. On the client, say what they do:
+
+```luau
+const ShopVisit = require("@addons/shared/shop_visit")
+
+ShopVisit.open()  -- the shop opens
+ShopVisit.view()  -- they look at an item
+ShopVisit.close() -- the shop closes
+```
+
+Purchases in Robux are counted for you. For the ones with the money of your game, tell it on the
+server:
+
+```luau
+Funnels.bought(player)
+```
+
+## Your own
+
+[Analystic](/libraries/analystic) is what runs underneath. Use it for funnels of your own, for events,
+and to follow how coins are earned and spent.

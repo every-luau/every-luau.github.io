@@ -1,0 +1,145 @@
+---
+source: "https://github.com/every-luau/every-luau.github.io/blob/main/content/docs/game-framework/what-to-use.mdx"
+title: What to Use
+description: Find what you want to do, and use what is next to it.
+icon: Compass
+---
+
+More than 50 [libraries](/libraries) are installed, and you do not have to know them. Look for what
+you want to do here, and open the page of the one you need. Require it with `@pkg/`, like
+`require("@pkg/region")`.
+
+## The five you use every day
+
+If you only learn five, learn these. Most features need nothing else.
+
+| | In one sentence |
+| --- | --- |
+| [Profile](/game-framework/saved-data) | what a player keeps when they leave |
+| [Network](/libraries/network) | what the client and the server say to each other |
+| [Design](/libraries/design) | what is on the screen |
+| [Signal](/libraries/signal) | "this just happened" |
+| [Void](/libraries/void) | a bag for what must be cleaned up later, all at once |
+
+## Data
+
+The first question is always who needs it, and for how long.
+
+| You want | Use |
+| --- | --- |
+| to keep something when the player leaves: coins, items, settings | [Profile](/game-framework/saved-data) |
+| to save something that is not one player's: a clan, a trade | [Tome](/libraries/tome), with a book of its own |
+| to show clients something that is not saved: the score, the state of the round | [Sync](/libraries/sync) |
+| a value that changes, on one side only | [Atom](/libraries/atom) |
+| a timer everybody sees at the same second | [Clock](/libraries/clock) |
+| the best players of the whole game | [Leaderboard](/libraries/leaderboard) |
+| a number you can change without an update | a config, see [Cloud](/game-framework/cloud) |
+
+A round timer takes one line on the server, and sends nothing while it runs:
+
+```luau
+Clock.new():set_time(120):set_speed(-1):start():replicate("Round")
+```
+
+## Tell someone
+
+| You want | Use |
+| --- | --- |
+| a module to tell others, on the same side | [Signal](/libraries/signal) |
+| to send something from client to server, or back | [Network](/libraries/network), `reliable` |
+| to send an effect that may get lost: a spark, a shot | [Network](/libraries/network), `unreliable` |
+| to ask the server and wait for its answer | [Network](/libraries/network), `query` |
+| to tell every server of the game | [Broadcast](/libraries/broadcast) |
+| one server to do a job for all of them | [Global](/libraries/global) |
+
+Two rules cover nearly every case. If the client must always know the latest value, do not send it
+yourself: use Sync, or Profile when it is saved. If it only has to hear that something happened, use
+Network.
+
+## The world
+
+| You want | Use |
+| --- | --- |
+| to know who is in a zone | [Region](/libraries/region) |
+| the same code on every part with a tag | [Observe](/libraries/observe) |
+| something to happen every few seconds | [Loop](/libraries/loop) |
+| an NPC that walks to a place or follows someone | [Path](/libraries/path) |
+| players to place furniture or build | [Placement](/libraries/placement) |
+| a reward picked at random, some rarer than others | [Weight](/libraries/weight) |
+
+A zone gives you a Void, cleaned when the player walks out. Put in it what must stop then:
+
+```luau
+const zone = Region.new():set_part(workspace:WaitForChild("Shop") :: BasePart):set_rule(function(part)
+	return Players:GetPlayerFromCharacter(part.Parent :: Model)
+end)
+
+zone:observe(function(player, void)
+	print(`{player.Name} walked in`)
+	void:add(function()
+		print(`{player.Name} left`)
+	end)
+end)
+```
+
+## The screen and the player
+
+| You want | Use |
+| --- | --- |
+| a window, a HUD, a button | [Design](/libraries/design), in an [interface](/game-framework/interfaces) |
+| to animate it | `Design.spring` when it can change on the way, [AlphaTween](/libraries/alpha-tween) for the rest |
+| `1.5K`, `3:05` or `5 minutes ago` | [Format](/libraries/format) |
+| a key, a combo, a gamepad button | [Input](/libraries/input) |
+| the same action as a button on phones | [Thumb](/libraries/thumb) |
+| a slider for the volume | [Slider](/libraries/slider) |
+| a sound, in 2D or in the world | [Audio](/libraries/audio) |
+| the camera to shake | [Shake](/libraries/shake) |
+| tags and commands in the chat | [Chat](/libraries/chat) |
+
+## Money and players
+
+| You want | Use |
+| --- | --- |
+| to sell for Robux | [Transaction](/libraries/transaction), and often no code: see [Selling](/game-framework/selling) |
+| to give a badge | [Badge](/libraries/badge) |
+| to know where players give up | [Analytics](/game-framework/analytics) |
+| to see friends, and invite them | [Friend](/libraries/friend) |
+| an admin command | [Kernel](/libraries/kernel), see [Admins and Debug](/game-framework/admin-and-debug) |
+
+## Several places, several servers
+
+| You want | Use |
+| --- | --- |
+| to send players to another place | [Portal](/libraries/portal) |
+| a queue that makes fair teams | [Matchmaking](/libraries/matchmaking), with [Elo](/libraries/elo) for the ratings |
+
+## Code that waits, fails or repeats
+
+| You want | Use |
+| --- | --- |
+| to handle something that comes later | [Future](/libraries/future) |
+| to call Roblox again when it fails | [Retryer](/libraries/retryer) |
+| to stop a player from spamming | [Ratelimit](/libraries/ratelimit) |
+| to combine or filter values that change | [Stream](/libraries/stream) |
+
+## Two that look alike
+
+**Signal or Atom?** A signal is a moment, and it is gone once fired: "the round ended". An atom is a
+value that can be read at any time: "the round is on". If someone who arrives late needs to know, it
+is an atom.
+
+**Atom or Stream?** You set an atom. A stream is worked out from other values, and you only listen to
+it.
+
+**Sync or Profile?** Will the player want it back tomorrow? Then it is the profile. Do not send it
+again with Sync: a client reads its own profile already.
+
+**Observe or `player_added`?** Use the method for players. Observe is for things in the world, such
+as parts with a tag.
+
+<Callout type="warn" title="Read the page before you write">
+  Names here are not the ones of other Roblox libraries: it is `signal:fire`, not `signal:Fire`, and
+  cleanup is a Void, not a Maid or a Janitor.
+</Callout>
+
+Nothing fits? [Packages](/game-framework/packages) says how to add one.

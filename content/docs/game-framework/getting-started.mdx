@@ -1,0 +1,68 @@
+---
+source: "https://github.com/every-luau/every-luau.github.io/blob/main/content/docs/game-framework/getting-started.mdx"
+title: Getting Started
+description: From nothing to your own code running in Studio.
+icon: Rocket
+---
+
+## Before you start
+
+You need four things:
+
+- [Roblox Studio](https://create.roblox.com/docs/studio/setup)
+- [Git](https://git-scm.com/downloads)
+- [VS Code](https://code.visualstudio.com), to write the code. Accept the extensions it recommends when you open the folder
+- [embr](https://github.com/ember-luau/ember/releases/latest) 1.1.0 or later, which installs everything else
+
+To install embr, download it for your system and run this in the folder of the download. On Windows:
+
+```powershell
+.\embr-windows-x86_64.exe self install
+```
+
+Open a new terminal. If `embr --version` answers, you are ready.
+
+## Install
+
+```console
+git clone https://github.com/every-luau/game-framework.git
+cd game-framework
+embr auth login
+embr run setup
+```
+
+The login opens your browser. The [libraries](/libraries) of every-luau need it.
+
+`setup` installs the packages, the tools and the Rojo plugin of Studio, so restart Studio if it was
+open. Then it asks for your game, its GitHub repository and your Roblox key. You can skip any
+question: run `embr run setup` again later, and it only asks for what is missing.
+
+## See it run
+
+```console
+embr run new Hello
+embr run dev
+```
+
+The first command makes a feature with a window and a button. The second keeps running: it
+builds each time you save, and sends the result to Studio.
+
+Open a place in Studio, click **Connect** in the Rojo plugin, and press Play. A window opens. Its
+button sends "Hello!" to the server, which sends it back, and the text of the window changes.
+
+Now open `src/features/Hello/HelloInterface.luau`, change `"Say hello"`, save, and press Play again.
+That is all there is to it from now on: write, save, play.
+
+<Callout title="Done with it?">
+  Delete the folder `src/features/Hello`. A feature is only a folder, nothing else knows about it.
+</Callout>
+
+## Make it yours
+
+Your game is your own copy of the repository. Give `embr run setup` the GitHub repository of your
+game: [releases](/game-framework/releases) need it. Your code stays in `src/features`.
+
+<Cards>
+  <Card title="Your First Feature" href="/game-framework/first-feature" description="Make a real one: a shop that sells a sword." />
+  <Card title="Commands" href="/game-framework/commands" description="The few you use every day, and all the others." />
+</Cards>

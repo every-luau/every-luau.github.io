@@ -1,0 +1,80 @@
+---
+source: "https://github.com/every-luau/every-luau.github.io/blob/main/content/docs/game-framework/interfaces.mdx"
+title: Interfaces
+description: Put a feature on the screen, and never write the code that keeps it up to date.
+icon: PanelsTopLeft
+---
+
+The usual way to show coins is to find the label, set its text, then remember to do it again each time
+the coins change. Forget one place, and the screen lies.
+
+Here, the text follows the coins:
+
+```luau
+Design.create("TextLabel", {
+	Text = Design.computed(self.coins, function(coins)
+		return `You have {coins} coins`
+	end),
+})
+```
+
+`self.coins` is an atom, a value that others can follow. Set it anywhere, and the label is right.
+
+## Values go in, clicks come out
+
+An interface is a table in a `*Interface` file. It does not know the server exists. What it shows comes
+in through atoms, and what the player does goes out through signals:
+
+```luau title="ShopInterface.luau"
+const ShopInterface = {
+	open = Design.atom(false),
+	window = true,
+
+	coins = Design.atom(0),
+	buy = Signal.new(),
+}
+
+function ShopInterface:render(_void: Design.Void)
+	return Design.create("TextButton", {
+		Size = UDim2.fromOffset(200, 50),
+		Text = "Buy the sword",
+		Activated = function()
+			self.buy:fire("sword")
+		end,
+	})
+end
+```
+
+The controller holds the other end: it sets `ShopInterface.coins`, and listens to
+`ShopInterface.buy`. You can redo the whole screen without touching a rule of the game.
+[Your First Feature](/game-framework/first-feature) has both files in full.
+
+## A window or a HUD?
+
+| You want | Write |
+| --- | --- |
+| something always on screen, like the coins | no `open` field at all |
+| something that opens and closes | `open = Design.atom(false)`, then `open:set(true)` from the controller |
+| a window that closes the others when it opens | `window = true` as well |
+| time for a closing animation | `close_time = 0.3`, and a `Design.spring` that follows `self.open` |
+| to be in front of the others | `gui = { DisplayOrder = 5 }`. It takes any property of a ScreenGui |
+
+`render` runs once, when every feature has started. It can return an instance, a stream or a list.
+What you add to its `void` is cleaned with the interface.
+
+## Every size of screen
+
+Put `Interfaces.fit()` in the children of a frame. You design for 1280x720 in pixels, and it scales to
+phones and big screens. Give it another resolution if you design for another one.
+
+## You prefer to draw in Studio?
+
+Then do. Return a clone of your frame, and fill in what changes:
+
+```luau
+return Design(clone, {
+	Design.find "Title" { Text = self.title },
+})
+```
+
+[Design](/libraries/design) has the rest: lists, springs, tweens and conditions.

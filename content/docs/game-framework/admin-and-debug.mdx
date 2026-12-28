@@ -1,0 +1,77 @@
+---
+source: "https://github.com/every-luau/every-luau.github.io/blob/main/content/docs/game-framework/admin-and-debug.mdx"
+title: Admins and Debug
+description: Run commands, look inside a live server, and close the game when something goes wrong.
+icon: Bug
+---
+
+Three things you only miss the day the game breaks. They are there from the first day.
+
+## Commands
+
+Press T, or type `/konsole` in the chat. The console has `kick`, `ban`, `unban`, `tp`, `bring` and
+`kill`.
+
+The owner of the game is an admin already, and in Studio everybody is. For the others, fill `ROLES` at
+the top of `src/addons/server/admin.luau`:
+
+```luau
+const ROLES: { Role } = {
+	{ name = "admin", level = 100, rules = { users = { 1, 2 } } },
+	{ name = "moderator", level = 50, rules = { groups = { [1234] = 200 } } },
+}
+```
+
+| Level | Role | Can use |
+| --- | --- | --- |
+| 10 | helper | the debug screen, and the game during a maintenance |
+| 50 | moderator | `tp`, `bring` |
+| 100 | admin | `kick`, `ban`, `unban`, `kill` |
+| 1000 | creator | everything |
+
+A command of your own goes in the `init` of a Service:
+
+```luau
+Kernel.command({
+	name = "coins",
+	description = "Gives coins to a player",
+	rank = "moderator",
+	args = {
+		{ name = "target", type = "player" },
+		{ name = "amount", type = "number" },
+	},
+	run = function(_context, target, amount)
+		const page = Profile:open(target):await()
+		page:increment("coins", amount):commit("admin")
+		return `gave {amount} coins to {target.Name}`
+	end,
+})
+```
+
+## The debug screen
+
+Press Ctrl+Shift+D, or type `debug` in the console. You see the fps, the ping, the memory, and the errors
+of the client and the server, in the real game too.
+
+Add what you need to understand your own feature. `@addons/client/debug` and `@addons/server/debug` have the
+same functions:
+
+| You want to | Write |
+| --- | --- |
+| see a value live | `Debug.watch("shop", { stock = function() return #items end })` |
+| have a button that does something | `Debug.buttons("shop.actions", { restock = ShopService.restock })` |
+| draw a curve | `const latency = Debug.graph("save", { unit = "ms", warnAt = 200 })`, then `latency:push(120)` |
+| write down that something happened | `Debug.trace("shop", "sold", { item = "sword" })` |
+
+You can leave them in. Nothing is read or sent while no admin has the screen open.
+
+In the real game, only helpers and above can open it. In the
+[test game](/game-framework/cloud#a-test-game) everybody can, and can press your buttons too.
+
+## Close the game
+
+A bug gives out free items, and the fix is an hour away. On the Creator Hub, set the config `Maintenance`
+to true. Every server closes to everybody but the admins, with no update. Players read
+`MaintenanceMessage`, which you can change there too.
+
+Set it back to false to open again. In Studio nobody is sent away.

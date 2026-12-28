@@ -1,0 +1,45 @@
+---
+source: "https://github.com/every-luau/every-luau.github.io/blob/main/content/docs/game-framework/addons.mdx"
+title: Addons
+description: What comes with the framework, and which file to open to change it.
+icon: Gamepad2
+---
+
+An addon is a part of the framework that lives in your project, in `src/addons`. It is your code: open
+it, read it, change it.
+
+## The ones you will open
+
+| You want to | Open |
+| --- | --- |
+| save something new for each player | `@addons/server/profile`, see [Saved Data](/game-framework/saved-data) |
+| follow the steps of your tutorial | `@addons/server/funnels`, see [Analytics](/game-framework/analytics) |
+| make someone an admin | `@addons/server/admin`, see [Admins and Debug](/game-framework/admin-and-debug) |
+
+## The ones you will require
+
+| You want | Require |
+| --- | --- |
+| the ids of what you sell | `@addons/shared/products` |
+| a value from `cloud.toml` | `@addons/shared/configs` |
+| the id of an image or a sound | `@addons/shared/assets`. It exists once something is uploaded |
+| a frame that fits every screen | `@addons/client/interfaces` |
+| to count visits of the shop | `@addons/shared/shop_visit` |
+| a value or a button in the debug screen | `@addons/server/debug`, `@addons/client/debug` |
+| a class with a Void of its own | `@addons/shared/destroyable` |
+| to know if a point is in a box | `@addons/shared/volume`. For who is in a zone, take [Region](/libraries/region) |
+| to encrypt or hash | `@addons/shared/cryptography` |
+| the type of a character | `@addons/shared/rig` |
+| type functions | `@addons/shared/type_util` |
+
+`products`, `configs` and `assets` are written from `cloud.toml`. Change that file, not them.
+
+## The ones that work alone
+
+`purchases` gives what was bought, `maintenance` closes the game, `lifecycles` calls `player_added` and
+the others, and `remotes` opens the network. You have nothing to do.
+
+## Make one
+
+Most of the time, make a feature instead. An addon is for something every feature uses. Its `init` only
+runs if a Loader adds it, so add it in `src/bootstrap`.

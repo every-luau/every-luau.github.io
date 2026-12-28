@@ -1,5 +1,6 @@
 // Copies the handwritten pages of each project from the `docs` folder of its repository into
-// content/docs, where the site reads them. scripts/generate.mjs does it too.
+// content/docs, where the site reads them. scripts/generate.mjs does it too. The pages of the game
+// framework are not copied: they are written in content/docs/game-framework.
 //
 //   node scripts/docs.mjs [folder of the repositories, `..` by default]
 //   node scripts/docs.mjs --dev   # also runs `next dev`, and copies the pages again when they change
@@ -8,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const projects = ['libraries', 'game-framework', 'studio-elements', 'plugin-framework'];
+const projects = ['libraries', 'studio-elements', 'plugin-framework'];
 const docsRoot = path.resolve(import.meta.dirname, '../content/docs');
 
 // What scripts/generate.mjs writes is in folders between parentheses, everything else is a copy.

@@ -1,0 +1,69 @@
+---
+source: "https://github.com/every-luau/every-luau.github.io/blob/main/content/docs/game-framework/network.mdx"
+title: Network
+description: What the client and the server say to each other, in a few lines that cheaters cannot bend.
+icon: Network
+---
+
+A RemoteEvent takes anything. An exploiter can send a table where you wanted a number, a text of
+a million letters, or `nan`. So here a remote says what it accepts, once, in `ShopNetwork`:
+
+```luau title="ShopNetwork.luau"
+const Network = require("@pkg/network")
+const Schema = require("@pkg/schema")
+
+return Network.define("Shop", {
+	Buy = Network.query(Schema.string(1, 30), Schema.boolean()):client(),
+	Restocked = Network.reliable(Schema.string(1, 30)):server(),
+})
+```
+
+Read the first one aloud: Buy is a question, with a text of 1 to 30 letters, answered by yes or no,
+and the client asks it. Anything else never reaches your code.
+
+## Which kind?
+
+| Take | When | For example |
+| --- | --- | --- |
+| `reliable` | it has to arrive. When in doubt, take this one | a reward, a setting, the end of a round |
+| `query` | you need the answer | "can I buy this?" |
+| `unreliable` | losing one changes nothing | sparks, a hit effect |
+| `newest` | only the latest value counts | where the player aims |
+
+The end of the line says who sends: `:client()` or `:server()`.
+
+If you are about to send a value each time it changes, stop. [Sync](/libraries/sync) does that for
+you, and a saved value [goes to its player already](/game-framework/saved-data).
+
+## Send and receive
+
+| | Send | Receive |
+| --- | --- | --- |
+| `:client()` event | `:fire(...)` | `:connect(function(player, ...) end)` |
+| `:server()` event | `:fire_client(player, ...)`, `:fire_clients(...)` | `:connect(function(...) end)` |
+| `:client()` query | `:call(...)`, which gives a [Future](/libraries/future) | `:on_invoke(function(player, ...) end)` |
+
+Connect in `init`. The network opens after every `init`, and the framework does it: never call
+`Network.start` or `Lync.start` yourself.
+
+## What is still up to you
+
+The schema says that "sword" is a text. It cannot say that this player may have the sword. Two things
+stay yours, in the Service:
+
+**Decide on the server.** The client asks for an item, never for a price or a reward.
+
+**Limit how often.** A cheater can ask a thousand times a second. [Ratelimit](/libraries/ratelimit)
+says how many are too many, here 5 a second:
+
+```luau
+const can_buy = Ratelimit(5, 1)
+
+function ShopService.init()
+	ShopNetwork.Buy:on_invoke(function(player, item)
+		return can_buy(player) and ShopService.buy(player, item)
+	end)
+end
+```
+
+Forget one, and the [lint](/game-framework/rules) is there to catch it.

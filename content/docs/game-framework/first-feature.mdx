@@ -1,0 +1,246 @@
+---
+source: "https://github.com/every-luau/every-luau.github.io/blob/main/content/docs/game-framework/first-feature.mdx"
+title: Your First Feature
+description: Make a shop that sells a sword. You meet every part of the framework on the way.
+icon: Blocks
+---
+
+We are going to sell a sword for 50 coins. Press B, a window opens, you see your coins, you buy. The
+sword is saved, and nobody can cheat to get it.
+
+```console
+embr run new Shop
+```
+
+This makes five files in `src/features/Shop`. Each answers one question:
+
+| File | The question |
+| --- | --- |
+| `ShopConstants` | What are the numbers? |
+| `ShopNetwork` | What do the client and the server tell each other? |
+| `ShopService` | What is allowed? It is the only one that decides |
+| `ShopInterface` | What is on the screen? |
+| `ShopController` | How do the screen and the server meet? |
+
+They hold a small example. Replace it, one step at a time.
+
+<Steps>
+<Step>
+
+### Save what the player owns
+
+Coins exist already. Give players 100 to start with, so you can buy something, and add a list of what
+they own:
+
+```luau title="src/addons/server/profile/init.luau"
+Schema.struct({
+	coins = Schema.int(0):default(100),
+	owned = Schema.array(Schema.string(1, 30)):default({}),
+})
+```
+
+That is the whole save system. `Schema.int(0)` means "a whole number, never under 0". Remember it,
+it does something nice in step 4.
+
+</Step>
+<Step>
+
+### Write the price
+
+```luau title="ShopConstants.luau"
+--!strict
+
+return table.freeze({
+	PRICES = table.freeze({
+		sword = 50,
+		shield = 80,
+	}) :: { [string]: number },
+})
+```
+
+</Step>
+<Step>
+
+### Say what goes through the network
+
+The client asks "can I buy this?", and the server answers yes or no. A question with an answer is a
+`query`:
+
+```luau title="ShopNetwork.luau"
+--!strict
+
+const Network = require("@pkg/network")
+const Schema = require("@pkg/schema")
+
+return Network.define("Shop", {
+	Buy = Network.query(Schema.string(1, 30), Schema.boolean()):client(),
+})
+```
+
+The client sends the name of an item. It does not send a price, because a cheater would send 0.
+
+</Step>
+<Step>
+
+### Decide on the server
+
+```luau title="ShopService.luau"
+--!strict
+
+const Profile = require("@addons/server/profile")
+const ShopConstants = require("@features/Shop/ShopConstants")
+const ShopNetwork = require("@features/Shop/ShopNetwork")
+const Ratelimit = require("@pkg/ratelimit")
+
+const can_buy = Ratelimit(5, 1)
+
+const ShopService = {}
+
+function ShopService.buy(player: Player, item: string): boolean
+	const price = ShopConstants.PRICES[item]
+	if not price then
+		return false
+	end
+
+	const page = Profile:open(player):await()
+	if table.find(page:get_value("owned"), item) then
+		return false
+	end
+
+	const bought = page:decrement("coins", price):insert("owned", item):commit(`buy {item}`)
+	return bought ~= nil
+end
+
+function ShopService.init()
+	ShopNetwork.Buy:on_invoke(function(player, item)
+		return can_buy(player) and ShopService.buy(player, item)
+	end)
+end
+
+return ShopService
+```
+
+Look for the line that checks if the player has enough coins. There is none. The coins go down and
+the sword goes in, then `commit` compares the result with the schema. With 20 coins, the sword would
+leave -30, which the schema refuses, so `commit` drops both changes and returns nil. You cannot pay
+without getting the sword, or get it without paying.
+
+`Ratelimit(5, 1)` lets a player ask 5 times a second, and no more.
+
+</Step>
+<Step>
+
+### Draw the window
+
+```luau title="ShopInterface.luau"
+--!strict
+
+const Interfaces = require("@addons/client/interfaces")
+const Design = require("@pkg/design")
+const Signal = require("@pkg/signal")
+
+const ShopInterface = {
+	open = Design.atom(false),
+	window = true,
+
+	coins = Design.atom(0),
+	buy = Signal.new(),
+}
+
+function ShopInterface:render(_void: Design.Void)
+	return Design.create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(400, 240),
+
+		[Design.children] = {
+			Interfaces.fit(),
+
+			Design.create("TextLabel", {
+				Size = UDim2.new(1, 0, 0, 60),
+				Text = Design.computed(self.coins, function(coins)
+					return `You have {coins} coins`
+				end),
+			}),
+
+			Design.create("TextButton", {
+				AnchorPoint = Vector2.new(0.5, 1),
+				Position = UDim2.new(0.5, 0, 1, -20),
+				Size = UDim2.fromOffset(200, 50),
+				Text = "Buy the sword",
+				Activated = function()
+					self.buy:fire("sword")
+				end,
+			}),
+		},
+	})
+end
+
+return ShopInterface
+```
+
+`coins` is an atom: a value the screen follows. Change it and the text changes, with no code to
+update the label. The window does not know where the coins come from, or what buying means. It shows
+one thing, and says when the button is pressed.
+
+</Step>
+<Step>
+
+### Connect the two
+
+```luau title="ShopController.luau"
+--!strict
+
+const ShopInterface = require("@features/Shop/ShopInterface")
+const ShopNetwork = require("@features/Shop/ShopNetwork")
+const Input = require("@pkg/input")
+const Tome = require("@pkg/tome")
+
+const toggle = Input.new("B", Enum.KeyCode.ButtonY)
+
+const ShopController = {}
+
+function ShopController.init()
+	toggle.pressed:connect(function()
+		ShopInterface.open:set(not ShopInterface.open:get())
+	end)
+
+	ShopInterface.buy:connect(function(item: any)
+		ShopNetwork.Buy:call(item):and_then(function(bought)
+			print(if bought then `You own the {item}` else "Not enough coins, or already yours")
+		end)
+	end)
+end
+
+function ShopController:start()
+	const data = Tome.client("PlayerData"):await()
+	data:observe("coins", function(coins)
+		ShopInterface.coins:set(coins)
+	end)
+end
+
+return ShopController
+```
+
+The client reads its save with `Tome.client`. Nobody sends the new number of coins after a purchase:
+the save goes to its player by itself, and `observe` calls you each time it changes.
+
+</Step>
+</Steps>
+
+## Play
+
+Run `embr run dev`, connect Rojo and press Play. Press B and buy the sword: 100 coins become 50. Try
+again, and the server says no.
+
+Then run the checks, the same ones GitHub runs:
+
+```console
+embr run verify
+```
+
+## Where to go from here
+
+- Sell coins for Robux: [Selling](/game-framework/selling). It is three lines, and none of them is Luau.
+- Open the shop when the player walks into it: the zones of [What to Use](/game-framework/what-to-use#the-world).
+- Know how many players open the shop and buy nothing: [Analytics](/game-framework/analytics).

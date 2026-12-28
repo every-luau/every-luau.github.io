@@ -38,9 +38,6 @@ jobs:
       - name: Clone Studio Elements
         run: git clone --quiet --filter=blob:none "https://github.com/${{ github.repository_owner }}/studio-elements.git" studio-elements
 
-      - name: Clone the game framework
-        run: git clone --quiet --filter=blob:none "https://github.com/${{ github.repository_owner }}/game-framework.git" game-framework
-
       - name: Clone the plugin framework
         run: git clone --quiet --filter=blob:none "https://github.com/${{ github.repository_owner }}/plugin-framework.git" plugin-framework
 

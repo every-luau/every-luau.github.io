@@ -1,0 +1,67 @@
+---
+source: "https://github.com/every-luau/every-luau.github.io/blob/main/content/docs/game-framework/rules.mdx"
+title: Rules
+description: The mistakes the framework refuses, and why each one hurts.
+icon: ShieldCheck
+---
+
+Some mistakes work perfectly until the day someone finds them. `embr run lint` finds them first. When it
+stops you, fix the code: a comment cannot turn a rule off.
+
+## So nobody cheats
+
+| Rule | What it refuses |
+| --- | --- |
+| `client_decides` | the client sends a price, a damage or a reward. Only the server may decide it |
+| `unchecked_remote` | what a client sends is used without a check of its type |
+| `remote_nan` | a number sent by a client can be `nan`, which passes every comparison |
+| `unlimited_remote` | a client can fire the remote as often as it wants |
+| `secret_in_code` | a webhook, a token or an API key is written in the code |
+| `remote_module` | a module is required by its asset id, so its owner can change your game |
+| `runs_text` | `loadstring`, `getfenv` or `setfenv` |
+
+With [Network](/game-framework/network), a Schema and a Ratelimit, you follow the first four without
+thinking about it.
+
+## So nobody loses anything
+
+| Rule | What it refuses |
+| --- | --- |
+| `own_data_store` | player data saved without a session lock. Use the [profile](/game-framework/saved-data) |
+| `save_by_name` | a save found by the name of the player, which can change |
+| `receipt_always_granted` | ProcessReceipt never says that the reward failed |
+| `receipt_not_remembered` | ProcessReceipt can give the same purchase twice |
+| `unproven_purchase` | PromptProductPurchaseFinished, which proves nothing |
+
+[Selling](/game-framework/selling) covers the last three.
+
+## So the server stays up
+
+| Rule | What it refuses |
+| --- | --- |
+| `unguarded_call` | a call to the servers of Roblox with no `pcall` around it |
+| `invoke_client` | InvokeClient, which blocks the server when the client never answers |
+| `endless_connection` | a connection made again and again that never ends |
+| `kept_players` | a table that keeps players after they left |
+| `missed_players` | PlayerAdded alone, which misses the players already there. Use `player_added` |
+| `loop_without_rest` | an endless loop with no wait |
+| `search_each_frame` | the whole place searched at every frame |
+
+## So the code stays readable
+
+| Rule | What it refuses |
+| --- | --- |
+| `not_strict` | a script without `--!strict` |
+| `old_api`, `old_scheduler` | what Roblox replaced, such as `wait` and `spawn` |
+| `parent_first` | `Instance.new` with a parent given before the properties |
+| `service_by_name` | a service read as a child of `game` |
+| `shared_table` | the global table `shared` |
+| `silenced_rule` | a comment that tries to turn a rule off |
+| `unread_script` | a script too big, or too broken, to be checked |
+| `long_script`, `long_function` | more than 600 lines, or 100 for a function. Only a warning |
+
+## Add your own
+
+Write it in `src/automations/guard/init.luau` and declare it in `worm.toml` next to it. Then give it a bad
+and a good example in `tests/lune/guard.spec.luau`: the tests fail without them. The rules are turned on in
+`larvae.toml`.

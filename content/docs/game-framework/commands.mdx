@@ -1,0 +1,78 @@
+---
+source: "https://github.com/every-luau/every-luau.github.io/blob/main/content/docs/game-framework/commands.mdx"
+title: Commands
+description: Two commands for every day, and the others for when you need them.
+icon: Terminal
+---
+
+Most days, you need two:
+
+```console
+embr dev          # while you work
+embr run verify   # before you push
+```
+
+`dev` builds at each save and sends the result to Studio. `verify` runs the checks GitHub runs, in a few
+seconds.
+
+`dev`, `build`, `test`, `fmt`, `serve` and `start` work without `run`. The others need it, and
+`embr run` alone lists them all.
+
+## I want to...
+
+| ...do this | Command |
+| --- | --- |
+| start on a new computer, or finish the setup | `embr run setup` |
+| make a feature | `embr run new Shop` |
+| make only one of its files, and the ones it requires | `embr run new Shop Service` |
+| open the game in Studio, play it, or see it on the Creator Hub | `embr run studio`, `embr run game`, `embr run dashboard` |
+| open another place, or the test game | `embr run studio arena`, `embr run studio --env test` |
+| make `game.rbxl` | `embr build` |
+| add or remove a package | `embr run add scope/name`, `embr run remove name` |
+
+`embr run add wally:scope/name` takes the package from another index.
+
+## Open a script from Studio
+
+While `embr dev` runs, two Studio plugins can open the files of the game in your editor, at the
+right line: [Loggy](https://github.com/every-luau/loggy) when you click an error, and
+[Explora](https://github.com/every-luau/explora) when you double click a script.
+
+It opens VS Code. For another editor, set the environment variable `EVERY_EDITOR` to its command,
+such as `cursor` or `zed`. Only this computer can ask, and only for the files of the game.
+
+## Change what is on Roblox
+
+They all work on [`cloud.toml`](/game-framework/cloud).
+
+| ...do this | Command |
+| --- | --- |
+| know why it does not work | `embr run doctor` |
+| bring in what the game sells already | `embr run import` |
+| see what would change | `embr run plan` |
+| change it | `embr run sync` |
+| change it, then wait for the place to be published | `embr run wait` |
+| put an older version of the game online | `embr run rollback` |
+
+## One check at a time
+
+`verify` runs the first five. When one fails, run it alone while you fix it.
+
+| Command | What it checks |
+| --- | --- |
+| `embr fmt` | formats the code. `verify` only looks if it is |
+| `embr run check` | where files go, what they require, `packages.toml` and `cloud.toml` |
+| `embr run lint` | the [rules](/game-framework/rules) |
+| `embr run typecheck` | the types, with the same errors as your editor |
+| `embr run specs` | the tests of the commands themselves |
+| `embr test` | the tests that need the engine. It opens a Studio of its own |
+
+## Rarely
+
+| Command | What it does |
+| --- | --- |
+| `embr run packages` | brings `packages.toml` and `ember.toml` together, then installs |
+| `embr run lsp` | updates the larvae and Rojo your editor uses |
+| `embr run sourcemap` | writes `sourcemap.json` again |
+| `embr run clean` | deletes what the build writes |
+| `embr run release watch` | makes a GitHub release when the place is published. `embr dev` runs it already |

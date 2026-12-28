@@ -1,0 +1,94 @@
+---
+source: "https://github.com/every-luau/every-luau.github.io/blob/main/content/docs/game-framework/selling.mdx"
+title: Selling
+description: Sell coins with three lines and no code, then passes, and anything else.
+icon: Tag
+---
+
+Write what you sell in `cloud.toml`:
+
+```toml title="cloud.toml"
+[products.coins_1000]
+name = "1,000 Coins"
+price = 99
+gives = { coins = 1000 }
+```
+
+Run `embr run sync`. The product now exists on Roblox, and whoever buys it gets 1,000 coins in their
+save, once, even when Roblox sends the receipt twice.
+
+All that is left is the button, on the client:
+
+```luau
+const Products = require("@addons/shared/products")
+const Transaction = require("@pkg/transaction")
+
+Transaction.product(Products.products.coins_1000.id):prompt()
+```
+
+You never copy an id: `Products` has the ones of your game, and of your test game.
+
+## Which one do I need?
+
+| You sell | Use |
+| --- | --- |
+| something saved as a number: coins, gems, tickets | a product with `gives` |
+| something else that is saved: a sword, a pet | a product with `set_tome` |
+| something that happens now: a revive, a skip | a product with `set_handler` |
+| something they own forever: VIP, double coins | a pass |
+
+## Something else that is saved
+
+`gives` only adds numbers. For an item, leave `gives` out and change the page of the buyer in the
+`init` of your Service. No commit here, Transaction does it:
+
+```luau
+function ShopService.init()
+	Transaction.product(Products.products.sword.id):set_tome(Profile, function(page)
+		page:insert("owned", "sword")
+	end)
+end
+```
+
+## Something that happens now
+
+```luau
+function ReviveService.init()
+	Transaction.product(Products.products.revive.id):set_handler(function(purchase)
+		return revive(purchase.player)
+	end)
+end
+```
+
+Return true once it is done. With anything else, Roblox sends the receipt again later, so nobody pays
+for nothing.
+
+<Callout type="warn" title="Never save in a handler">
+  If the server closes at the wrong moment, a handler that saves something can give it twice. Use
+  `gives` or `set_tome` for all that is saved: they save the purchase and the item together.
+</Callout>
+
+## A pass
+
+```luau
+Transaction.pass(Products.passes.vip.id):observe(function(player, void)
+	void:add(give_tag(player, "VIP"))
+end)
+```
+
+This runs for who owns the pass already and for who buys it now, so there is one piece of code and not
+two. What you add to `void` is cleaned when it ends.
+
+## Badges
+
+They are in `cloud.toml` too, under `[badges.first_win]`:
+
+```luau
+Badge.new(Products.badges.first_win.id):give(player)
+```
+
+## Before you sell for real
+
+- An id of 0 is an item that was never synced. Run `embr run sync`.
+- Try it in a [test game](/game-framework/cloud#a-test-game) first, with its own products.
+- To change a price only when the update is out, see [`after_publish`](/game-framework/cloud#change-a-price-when-the-update-is-out).

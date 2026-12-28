@@ -1,0 +1,144 @@
+---
+source: "https://github.com/every-luau/every-luau.github.io/blob/main/content/docs/game-framework/cloud.mdx"
+title: Cloud
+description: Your passes, products, badges and configs in one file, sent to Roblox with one command.
+icon: Cloud
+---
+
+On the Creator Hub, you make a pass by filling a form, copy its id, and paste it in your code. Then
+you do it again for the next one, and all of it again for the test game.
+
+Here you write it in `cloud.toml`:
+
+```toml title="cloud.toml"
+[passes.vip]
+name = "VIP"
+description = "Unlocks VIP benefits."
+price = 99
+```
+
+`embr run sync` makes it on Roblox, and your code finds its id at `Products.passes.vip.id`. A new price
+is a line you change, and Git remembers what it was.
+
+## Set it up once
+
+`embr run setup` asks for your game and makes a `.env` file, where you paste your Roblox API key. That
+file is never committed. If something does not work, `embr run doctor` says what is missing.
+
+Does your game already sell things? `embr run import` brings them into `cloud.toml`.
+
+## Then, each time
+
+1. Change `cloud.toml`.
+2. Look at what would happen with `embr run plan`. It changes nothing.
+3. Do it with `embr run sync`. It shows the plan again and asks first.
+4. Commit `cloud.toml`, `cloud.lock.json` and the modules it wrote, together.
+
+<Callout type="warn" title="This is the real game">
+  `sync` and `wait` change what players see. `plan` changes nothing.
+</Callout>
+
+## What goes in the file
+
+| You want | Write | Then, in the game |
+| --- | --- | --- |
+| to sell something | `[products.name]` or `[passes.name]` | see [Selling](/game-framework/selling) |
+| a badge | `[badges.first_win]` | `Badge.new(Products.badges.first_win.id):give(player)` |
+| a number you can change while people play | `[configs.BossHealth]` | `Configs.get("BossHealth")` |
+| images, sounds and models | a file in the folder `assets` | its id is in `@addons/shared/assets` |
+
+### Configs
+
+Take a config for anything you may want to change on a Saturday evening without an update: the health
+of a boss, the price of an egg, an event that is on or off.
+
+```luau
+const Configs = require("@addons/shared/configs")
+
+local health = Configs.get("BossHealth")
+
+Configs.changed("BossHealth", function(value)
+	health = value
+end)
+```
+
+A sync puts back the value of `cloud.toml`. If you want to change it on the Creator Hub and keep it, add
+`live = true`: a sync then creates the config and never touches its value again. New values go out at
+once. `--gradual` sends them bit by bit, and `--draft` only prepares them.
+
+### Badges
+
+```toml
+[badges.first_win]
+name = "First win"
+description = "Win a round."
+icon = "assets/icons/first_win.png"
+```
+
+Roblox makes 5 badges a day for free in each game, then asks for Robux. By default the others wait, so
+sync again the next day. With `use_robux = true` under `[settings]` they are bought, by the releases
+too, and `plan` shows the price first.
+
+The icon is only sent with a new badge. Change it later on the Creator Hub.
+
+## A test game
+
+```toml
+[env.test]
+universe = 456
+places = { arena = 789 }
+```
+
+`embr run sync --env test` gives your test game its own passes and products. The same build works in
+both games: `Products` picks the right ids by itself.
+
+## Change a price when the update is out
+
+`after_publish` holds a change of a pass or a product until the place is published:
+
+```toml
+[experience]
+universe = 123
+places = { arena = 456 }
+
+[passes.vip]
+name = "VIP"
+price = 149
+after_publish = true
+```
+
+| Value | Waits for |
+| --- | --- |
+| `true` or `"root"` | the root place, which needs no Place ID |
+| `"arena"` | this place of `places` |
+| `["root", "arena"]` | all of them |
+
+1. Edit `cloud.toml`, then `embr run sync`. It notes the published version of the places,
+   and leaves the item as it is.
+2. Publish the places, from Studio or anywhere else. A save that is not published does not count.
+3. `embr run sync` again: the change goes out. `embr run wait` does this step by itself, it
+   looks every 30 seconds until the places are published.
+
+- **Sync before you publish.** Only a publish that comes after the first sync counts.
+- **A new item is created at once, off sale**, because the game needs its id. It goes on sale
+  after the publish.
+- **Another edit while one waits starts the wait again.**
+- **An item deleted from `cloud.toml` goes off sale at once.** To retire it with an update, remove
+  its `price` first, and the item itself later.
+- `sync --now` does not wait.
+
+## What happens if...
+
+- **...the item already exists on Roblox?** With the same name, it is taken over. You do not get a copy.
+- **...I delete an item from the file?** Roblox cannot delete a pass, a product or a badge. It is taken
+  off sale, or disabled for a badge.
+- **...someone changes a price on the Creator Hub?** The next sync puts yours back, and the plan shows
+  it first. A config draft that nobody published stops the sync.
+- **...I change an image or a sound?** It gets a new id, because Roblox cannot update one. A model keeps
+  its id, and so does a file you only rename.
+- **...I delete an asset?** It stays on Roblox, since servers that run now may still use it.
+  `--archive` archives it.
+
+In CI, `sync` needs `--yes` and the `ROBLOX_API_KEY` environment variable.
+`embr run cloud check` fails when `cloud.toml` is wrong or a module is not up to date, and
+`embr run cloud generate` only writes the modules, without Roblox.
