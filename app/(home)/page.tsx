@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowRight, Gamepad2, Library, PanelsTopLeft } from 'lucide-react';
+import { ArrowRight, Gamepad2, Library, PanelsTopLeft, Plug } from 'lucide-react';
 import { gitConfig } from '@/lib/shared';
 
 const projects = [
@@ -21,6 +21,12 @@ const projects = [
     icon: PanelsTopLeft,
     description: 'A UI kit for Roblox Studio plugins, from buttons to a whole Explorer or Properties panel.',
   },
+  {
+    title: 'Plugin Framework',
+    href: '/plugin-framework',
+    icon: Plug,
+    description: 'The base of a Studio plugin, with windows, saved settings and undo already set up.',
+  },
 ];
 
 export default function HomePage() {
@@ -32,7 +38,7 @@ export default function HomePage() {
         </h1>
         <p className="max-w-xl text-lg text-fd-muted-foreground">
           Open source tools to make Roblox games and Studio plugins in Luau: a collection of libraries, a
-          game framework and a UI kit.
+          framework for games, another for plugins, and a UI kit.
         </p>
         <div className="flex flex-wrap gap-3">
           <Link
@@ -51,7 +57,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="grid grid-cols-1 gap-4 md:grid-cols-3">
+      <section className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {projects.map(({ title, href, icon: Icon, description }) => (
           <Link
             key={href}

@@ -1,5 +1,5 @@
 // Generates the docs of every published library into content/docs/libraries/(packages)/<slug>, and
-// the API of Studio Elements into content/docs/studio-elements/(<section>). The handwritten pages
+// the API of Studio Elements and of the plugin framework into content/docs/<project>/(<section>). The handwritten pages
 // around them are copied from the `docs` folder of each project, see scripts/docs.mjs.
 //
 //   node scripts/generate.mjs [librariesDir] [--all]
@@ -10,8 +10,8 @@
 // something; --all lists unpublished ones too, to preview them locally. Versions come from
 // ember. Set GH_TOKEN to avoid GitHub's rate limit.
 //
-// Studio Elements is read from a `studio-elements` folder next to the libraries repository, which is
-// where both CI and the local workspace have it.
+// They are read from the `studio-elements` and `plugin-framework` folders next to the libraries
+// repository, which is where both CI and the local workspace have them.
 
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -27,15 +27,14 @@ const includeUnpublished = args.includes('--all');
 const librariesDir = path.resolve(args.find((arg) => !arg.startsWith('--')) ?? 'libraries');
 const docsRoot = path.resolve('content/docs');
 const outRoot = path.join(docsRoot, 'libraries/(packages)');
-const elementsDir = path.resolve(librariesDir, '../../studio-elements');
-const elementsRoot = path.join(docsRoot, 'studio-elements');
+const workspace = path.resolve(librariesDir, '../..');
 
 if (!fs.existsSync(librariesDir)) {
   console.error(`✗ no libraries directory at ${librariesDir}`);
   process.exit(1);
 }
 
-copyDocs(path.resolve(librariesDir, '../..'));
+copyDocs(workspace);
 fs.rmSync(outRoot, { recursive: true, force: true });
 fs.mkdirSync(outRoot, { recursive: true });
 
@@ -309,33 +308,36 @@ if (list.length === 0) {
   console.warn(`! no library on GitHub with a fumablox.toml in ${librariesDir}`);
 }
 
-// The API of Studio Elements: one sidebar folder for each of the `[sections]` of its fumablox.toml,
+// The API of a project next to the libraries: one sidebar folder for each of the `[sections]` of its fumablox.toml,
 // with a page for each module the section names. The pages around it are written by hand.
-async function generateElements() {
-  for (const entry of fs.readdirSync(elementsRoot, { withFileTypes: true })) {
-    if (entry.isDirectory()) fs.rmSync(path.join(elementsRoot, entry.name), { recursive: true });
+async function generateProject(project, addPages) {
+  const dir = path.join(workspace, project);
+  const root = path.join(docsRoot, project);
+
+  for (const entry of fs.readdirSync(root, { withFileTypes: true })) {
+    if (entry.isDirectory()) fs.rmSync(path.join(root, entry.name), { recursive: true });
   }
-  if (!fs.existsSync(path.join(elementsDir, 'fumablox.toml'))) {
-    console.warn(`! no Studio Elements in ${elementsDir}, its API is left out`);
+  if (!fs.existsSync(path.join(dir, 'fumablox.toml'))) {
+    console.warn(`! no fumablox.toml in ${dir}, its API is left out`);
     return;
   }
 
-  const config = parse(fs.readFileSync(path.join(elementsDir, 'fumablox.toml'), 'utf8'));
+  const config = parse(fs.readFileSync(path.join(dir, 'fumablox.toml'), 'utf8'));
   if (!includeUnpublished && !(await isOnGitHub(config.gitRepoUrl))) {
     console.log(`- ${config.title}: ${config.gitRepoUrl} is not a public GitHub repository, skipped`);
     return;
   }
 
   console.log(`> ${config.title}`);
-  const extract = extractApi(elementsDir, 'studio-elements');
+  const extract = extractApi(dir, project);
   const byName = new Map(extract.classes.map((cls) => [cls.name, cls]));
   const sources = [...new Set(extract.classes.map((cls) => cls.source.path.replaceAll('\\', '/')))];
   // Without the repository, the dates come from the clone, not from one GitHub call per file.
-  const dates = await lastModified(undefined, '', elementsDir, sources);
+  const dates = await lastModified(undefined, '', dir, sources);
   const siblings = Object.fromEntries(
     Object.values(config.sections)
       .flat()
-      .map((name) => [name, `/studio-elements/${slugify(name)}`]),
+      .map((name) => [name, `/${project}/${slugify(name)}`]),
   );
 
   for (const [title, names] of Object.entries(config.sections)) {
@@ -345,16 +347,32 @@ async function generateElements() {
       return cls;
     });
     writeApiPages({ ...extract, classes }, config, {
-      dir: elementsDir,
+      dir,
       outRoot: docsRoot,
-      slug: `studio-elements/(${slugify(title)})`,
+      slug: `${project}/(${slugify(title)})`,
       title,
       repository: config.gitRepoUrl,
       lastModified: dates,
       siblings: Object.fromEntries(Object.entries(siblings).filter(([name]) => !names.includes(name))),
     });
-    addPreviews(path.join(elementsRoot, `(${slugify(title)})`), names);
+    nameModules(path.join(root, `(${slugify(title)})`), names);
+    addPages?.(path.join(root, `(${slugify(title)})`), names);
   }
+}
+
+// A module in a folder, like `traits/init.luau`, is named after its folder: gives it the name of its
+// class instead, and its place in the alphabet.
+function nameModules(dir, names) {
+  for (const name of names) {
+    const file = path.join(dir, `${slugify(name)}.mdx`);
+    if (!fs.existsSync(file)) continue;
+    const page = fs.readFileSync(file, 'utf8');
+    fs.writeFileSync(file, page.replace(/^title: .*$/m, `title: ${JSON.stringify(name)}`));
+  }
+
+  const metaFile = path.join(dir, 'meta.json');
+  const meta = JSON.parse(fs.readFileSync(metaFile, 'utf8'));
+  fs.writeFileSync(metaFile, JSON.stringify({ ...meta, pages: meta.pages.sort() }, null, 2) + '\n');
 }
 
 // Shows what each component looks like at the top of its page, see scripts/previews.
@@ -369,4 +387,5 @@ function addPreviews(dir, names) {
   }
 }
 
-await generateElements();
+await generateProject('studio-elements', addPreviews);
+await generateProject('plugin-framework');

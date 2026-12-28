@@ -3,6 +3,7 @@
   "pages": [
     "libraries",
     "game-framework",
-    "studio-elements"
+    "studio-elements",
+    "plugin-framework"
   ]
 }

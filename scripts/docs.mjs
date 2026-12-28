@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const projects = ['libraries', 'game-framework', 'studio-elements'];
+const projects = ['libraries', 'game-framework', 'studio-elements', 'plugin-framework'];
 const docsRoot = path.resolve(import.meta.dirname, '../content/docs');
 
 // What scripts/generate.mjs writes is in folders between parentheses, everything else is a copy.
