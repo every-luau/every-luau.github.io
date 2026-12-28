@@ -22,8 +22,9 @@ is a line you change, and Git remembers what it was.
 
 ## Set it up once
 
-`embr run setup` asks for your game and makes a `.env` file, where you paste your Roblox API key. That
-file is never committed. If something does not work, `embr run doctor` says what is missing.
+`embr run setup` asks for your game, then opens the page of Roblox that makes an API key, with every
+permission ticked already. Give the key a name, create it, and paste it in the `.env` file that setup
+made. That file is never committed. If something does not work, `embr run doctor` says what is missing.
 
 Does your game already sell things? `embr run import` brings them into `cloud.toml`.
 
