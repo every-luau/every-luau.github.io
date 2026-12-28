@@ -1,0 +1,75 @@
+---
+source: "https://github.com/every-luau/every-luau.github.io/blob/main/content/docs/game-framework/places.mdx"
+title: Places
+description: A lobby, an arena, one project. Each place gets its own features and the whole framework.
+icon: Layers
+---
+
+Your players meet in a lobby and fight in an arena. The two share the shop and the coins, but the
+lobby has no use for the code of the fights. Put each feature in the folder of the place that needs it:
+
+```
+src/features/
+  common/
+    Shop/          every place
+  lobby/
+    Hub/           only the lobby
+  arena/
+    Race/          only the arena
+```
+
+The addons, the libraries and what starts your game are in every place, with nothing to do.
+
+<Callout title="Your game has one place?">
+  Skip this page. Your features go right in `src/features`, like `src/features/Shop`, with no other
+  folder.
+</Callout>
+
+## Add a place
+
+Make it on the Creator Hub first, then:
+
+```console
+embr run place arena
+```
+
+It shows the places of your game and you pick the right one. The first time, it also asks for the name
+of the place where players start, such as `lobby`, moves the features you have to `common`, and
+corrects what they require. You get a folder for each place and this line in `cloud.toml`:
+
+```toml
+places = { lobby = 456, arena = 789 }
+```
+
+## Work on it
+
+```console
+embr run new arena/Race
+embr dev arena
+```
+
+`embr dev arena` opens the arena in Studio if you say yes, and tells you the port to connect Rojo to.
+`embr dev lobby arena` does both at once. Rojo refuses to connect to the wrong place, so the arena
+cannot end up in the lobby.
+
+The map of each place stays in Studio.
+
+## What a place can require
+
+| From | It can require |
+| --- | --- |
+| `common` | `@features/common/...` |
+| `arena` | `@features/common/...` and `@features/arena/...` |
+
+Two places need the same code? Move it to `common`. `embr run check` finds a require that would break in
+the game, and two features that would take the place of each other.
+
+## Send players there
+
+Use [Portal](/libraries/portal), on the server. Passes, products, configs and
+[saved data](/game-framework/saved-data) belong to the game, so players keep everything.
+
+## Put it online
+
+`embr run publish` updates every place, and keeps the map of each one. `embr run publish arena` is for the
+arena alone. If it goes wrong, `embr run rollback arena` puts its last version back.

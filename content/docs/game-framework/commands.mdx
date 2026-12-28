@@ -15,7 +15,9 @@ embr run verify   # before you push
 `dev` builds at each save and sends the result to Studio. `verify` runs the checks GitHub runs, in a few
 seconds.
 
-`dev`, `build`, `test`, `fmt`, `serve` and `start` work without `run`. The others need it, and
+You do not remember one? `embr start` is a menu: pick what you want to do, and it asks for the rest.
+
+`start`, `dev`, `build`, `test`, `fmt` and `serve` work without `run`. The others need it, and
 `embr run` alone lists them all.
 
 ## I want to...
@@ -24,6 +26,9 @@ seconds.
 | --- | --- |
 | start on a new computer, or finish the setup | `embr run setup` |
 | make a feature | `embr run new Shop` |
+| make a feature that only one place has | `embr run new arena/Race` |
+| add a [place](/game-framework/places) | `embr run place arena` |
+| work on one place, or on two at once | `embr dev arena`, `embr dev lobby arena` |
 | make only one of its files, and the ones it requires | `embr run new Shop Service` |
 | open the game in Studio, play it, or see it on the Creator Hub | `embr run studio`, `embr run game`, `embr run dashboard` |
 | open another place, or the test game | `embr run studio arena`, `embr run studio --env test` |
@@ -52,7 +57,8 @@ They all work on [`cloud.toml`](/game-framework/cloud).
 | see what would change | `embr run plan` |
 | change it | `embr run sync` |
 | change it, then wait for the place to be published | `embr run wait` |
-| put an older version of the game online | `embr run rollback` |
+| put the game online, in every place | `embr run publish` |
+| put an older version online | `embr run rollback`, `embr run rollback arena` |
 
 ## One check at a time
 

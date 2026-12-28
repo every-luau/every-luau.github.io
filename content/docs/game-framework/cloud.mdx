@@ -87,7 +87,7 @@ The icon is only sent with a new badge. Change it later on the Creator Hub.
 ```toml
 [env.test]
 universe = 456
-places = { arena = 789 }
+places = { lobby = 321, arena = 654 }
 ```
 
 `embr run sync --env test` gives your test game its own passes and products. The same build works in
@@ -100,7 +100,7 @@ both games: `Products` picks the right ids by itself.
 ```toml
 [experience]
 universe = 123
-places = { arena = 456 }
+places = { lobby = 456, arena = 789 }
 
 [passes.vip]
 name = "VIP"
@@ -110,7 +110,7 @@ after_publish = true
 
 | Value | Waits for |
 | --- | --- |
-| `true` or `"root"` | the root place, which needs no Place ID |
+| `true` or `"root"` | the place where players start |
 | `"arena"` | this place of `places` |
 | `["root", "arena"]` | all of them |
 

@@ -19,8 +19,9 @@ one command.
 
 | You | Then |
 | --- | --- |
+| run `embr run publish` | it shows what changes, asks, updates every place and makes the release |
 | publish the place from Studio, while `embr dev` runs | a release appears on GitHub a minute or two later |
-| publish a release on GitHub | `cloud.toml` is synced and the code goes to the game |
+| publish a release on GitHub | `cloud.toml` is synced and the code goes to every [place](/game-framework/places) |
 | publish a pre-release on GitHub | the same, in your [test game](/game-framework/cloud#a-test-game) |
 | turn that pre-release into a release | the players get it |
 
@@ -37,7 +38,7 @@ embr run rollback
 ```
 
 It shows the last versions, and puts the one you pick online again, map included. If you know the
-number, `embr run rollback 12` goes straight to it, and `--env test` is for the test game.
+number, `embr run rollback 12` goes straight to it, `embr run rollback arena` is for another place, and `--env test` for the test game.
 
 Prices, badges, configs and saved data stay as they are. Only new servers get the old version, so
 restart the others from the Creator Hub.
@@ -51,7 +52,9 @@ restart the others from the Creator Hub.
   saved in Studio but did not publish goes out too, as with the Publish button.
 - **`embr dev` was closed?** It catches up at the next start, with one release for the newest version.
 - **Leave the line `Place version: 12` in a release.** It stops one from starting the other again.
-- A draft is not published, and neither are the other places of `places`. A pre-release does nothing
+- **A publish from Studio is for one place only.** The others keep their code until a release or
+  `embr run publish`.
+- A draft is not published. A pre-release does nothing
   without a `universe` under `[env.test]`.
 - What has `after_publish` goes out right after the publish.
 
