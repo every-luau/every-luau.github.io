@@ -103,12 +103,13 @@ phones and big screens. Give it another resolution if you design for another one
 
 ## You prefer to draw in Studio?
 
-Then do. Make your ScreenGui in StarterGui, turn its `ResetOnSpawn` off, and ask for the file that
-shows it:
+Then do. Make a ScreenGui called `ShopUI` in StarterGui, and ask for the feature:
 
 ```console
-every new Shop --ui ShopUI
+every new Shop
 ```
+
+Its interface shows `ShopUI`. For a ScreenGui with another name, add `--ui AnotherName`.
 
 `stream.ui` finds the ScreenGui by its name. Then `new` gets it as `ui`, and returns the object:
 
@@ -117,7 +118,7 @@ every new Shop --ui ShopUI
 
 const Interface = require("@addons/client/interface")
 const stream = require("@addons/client/stream")
-const Design = require("@pkg/design")
+const Atom = require("@pkg/atom")
 
 const UI = stream.ui("ShopUI")
 export type UI = stream.InstanceOf<typeof(UI)>
@@ -127,14 +128,16 @@ ShopInterface.__index = ShopInterface
 
 function ShopInterface.new(ui: UI)
 	const self = setmetatable({
-		title = Design.atom("Shop"),
+		title = Atom.new("Shop"),
 	}, ShopInterface)
 
 	return self
 end
 
 function ShopInterface.on_start(self: ShopInterface, ui: UI)
-	self.void:add(Design(ui.Main.Title, { Text = self.title }))
+	self.void:add(self.title:observe(function(title)
+		ui.Main.Title.Text = title
+	end))
 end
 
 export type ShopInterface = typeof(ShopInterface.new(...)) & Interface.Interface<typeof(UI)>
@@ -144,6 +147,9 @@ return Interface.new(ShopInterface, UI) :: ShopInterface
 Your editor knows `ui.Main.Title`, and a name that is not in Studio is an error before you press Play.
 [Types from Studio](/game-framework/studio-types) says how.
 
+- The framework turns `ResetOnSpawn` off for every ScreenGui, so yours stays when the player respawns.
+- Give the tag `BetterScale` to a UIScale, and it follows the size of the screen. Its attribute
+  `Resolution` is the size you designed for, 1280x720 if you leave it out.
 - `on_start`, `on_open`, `on_close` and `destroy` get `ui` too.
 - `new` takes the place of `on_init`, which an interface does not have.
 - `self.void`, `self.gui` and `self:close()` are for after `new`, such as in `on_start`.
