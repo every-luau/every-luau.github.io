@@ -457,7 +457,7 @@ function classBody(cls, ctx, config, nested, after = []) {
   ];
 }
 
-function filePage(title, fileClasses, ctx, config, { icon, intro, outro, repository, lastModified }) {
+function filePage(title, fileClasses, ctx, config, { icon, description, intro, outro, repository, lastModified }) {
   // the class the page is named after comes first and describes the page, or else the one with the
   // most members, like `Page` before `Commit` on Tome's `Server`
   const classes = [...fileClasses].sort(
@@ -473,7 +473,7 @@ function filePage(title, fileClasses, ctx, config, { icon, intro, outro, reposit
   return [
     '---',
     `title: ${JSON.stringify(title)}`,
-    `description: ${JSON.stringify(summary(classes[0].description))}`,
+    `description: ${JSON.stringify(description ?? summary(classes[0].description))}`,
     ...(icon ? [`icon: ${JSON.stringify(icon)}`] : []),
     ...(source ? [`source: ${JSON.stringify(source)}`] : []),
     ...(repository ? [`repository: ${JSON.stringify(repository)}`] : []),
@@ -765,11 +765,15 @@ export function writeApiPages(
       [...fileClasses].sort((a, b) => memberCount(b) - memberCount(a))[0];
     names.set(rel, own.name);
   }
-  // the titles fumablox.toml gives in `[pages]`, like `"page.luau" = "Server"` in Tome
+  // the titles fumablox.toml gives in `[pages]`, like `"page.luau" = "Server"` in Tome, or with a
+  // description, like `"event.luau" = { title = "Events", description = "..." }` in Network
+  const descriptions = new Map();
   const order = Object.keys(config.pages ?? {});
-  for (const [rel, title] of Object.entries(config.pages ?? {})) {
+  for (const [rel, page] of Object.entries(config.pages ?? {})) {
+    const { title, description } = typeof page === 'string' ? { title: page } : page;
     if (!byFile.has(rel)) throw new Error(`[pages] in fumablox.toml names ${rel}, which documents no class`);
     names.set(rel, title);
+    descriptions.set(rel, description);
   }
   layoutLibrary(buildTree([...byFile.keys(), ...splitByFile.keys()]), outRoot, slug, title, pages, icon, names, order);
 
@@ -826,6 +830,7 @@ export function writeApiPages(
       // `pagesIcon` in fumablox.toml gives the pages next to the first one an icon in the sidebar,
       // like `"SquareFunction"` for Table's, the icon the functions of Observe get
       icon: page.icon ?? (path.basename(page.file) === 'index.mdx' ? undefined : config.pagesIcon),
+      description: descriptions.get(page.rel),
       intro: i === 0 ? intro : [],
       outro: i === 0 ? outro : [],
       repository,
