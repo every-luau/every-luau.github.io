@@ -9,7 +9,7 @@ We are going to sell a sword for 50 coins. Press B, a window opens, you see your
 sword is saved, and nobody can cheat to get it.
 
 ```console
-embr run new Shop
+every new Shop
 ```
 
 This makes five files in `src/features/Shop`. Each answers one question:
@@ -88,6 +88,7 @@ The client sends the name of an item. It does not send a price, because a cheate
 --!strict
 
 const Profile = require("@addons/server/profile")
+const Service = require("@addons/server/service")
 const ShopConstants = require("@features/Shop/ShopConstants")
 const ShopNetwork = require("@features/Shop/ShopNetwork")
 const Ratelimit = require("@pkg/ratelimit")
@@ -95,8 +96,15 @@ const Ratelimit = require("@pkg/ratelimit")
 const can_buy = Ratelimit(5, 1)
 
 const ShopService = {}
+ShopService.__index = ShopService
 
-function ShopService.buy(player: Player, item: string): boolean
+function ShopService.on_init(self: ShopService)
+	ShopNetwork.Buy:on_invoke(function(player, item)
+		return can_buy(player) and self:buy(player, item)
+	end)
+end
+
+function ShopService.buy(self: ShopService, player: Player, item: string): boolean
 	const price = ShopConstants.PRICES[item]
 	if not price then
 		return false
@@ -111,14 +119,11 @@ function ShopService.buy(player: Player, item: string): boolean
 	return bought ~= nil
 end
 
-function ShopService.init()
-	ShopNetwork.Buy:on_invoke(function(player, item)
-		return can_buy(player) and ShopService.buy(player, item)
-	end)
-end
-
-return ShopService
+export type ShopService = typeof(ShopService)
+return Service.new(ShopService, {}) :: ShopService
 ```
+
+`Service.new` hands the module to the framework, which calls its `on_init` when the server starts.
 
 Look for the line that checks if the player has enough coins. There is none. The coins go down and
 the sword goes in, then `commit` compares the result with the schema. With 20 coins, the sword would
@@ -135,48 +140,46 @@ without getting the sword, or get it without paying.
 ```luau title="ShopInterface.luau"
 --!strict
 
-const Interfaces = require("@addons/client/interfaces")
+const Interface = require("@addons/client/interface")
 const Design = require("@pkg/design")
 const Signal = require("@pkg/signal")
 
-const ShopInterface = {
-	open = Design.atom(false),
-	window = true,
+const ShopInterface = {}
+ShopInterface.__index = ShopInterface
 
-	coins = Design.atom(0),
-	buy = Signal.new(),
-}
+ShopInterface.window = true
+ShopInterface.coins = Design.atom(0)
+ShopInterface.buy = Signal.new()
 
-function ShopInterface:render(_void: Design.Void)
-	return Design.create("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(400, 240),
+const stream = Design.create("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.fromOffset(400, 240),
 
-		[Design.children] = {
-			Interfaces.fit(),
+	[Design.children] = {
+		Interface.fit(),
 
-			Design.create("TextLabel", {
-				Size = UDim2.new(1, 0, 0, 60),
-				Text = Design.computed(self.coins, function(coins)
-					return `You have {coins} coins`
-				end),
-			}),
+		Design.create("TextLabel", {
+			Size = UDim2.new(1, 0, 0, 60),
+			Text = Design.computed(ShopInterface.coins, function(coins)
+				return `You have {coins} coins`
+			end),
+		}),
 
-			Design.create("TextButton", {
-				AnchorPoint = Vector2.new(0.5, 1),
-				Position = UDim2.new(0.5, 0, 1, -20),
-				Size = UDim2.fromOffset(200, 50),
-				Text = "Buy the sword",
-				Activated = function()
-					self.buy:fire("sword")
-				end,
-			}),
-		},
-	})
-end
+		Design.create("TextButton", {
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.new(0.5, 0, 1, -20),
+			Size = UDim2.fromOffset(200, 50),
+			Text = "Buy the sword",
+			Activated = function()
+				ShopInterface.buy:fire("sword")
+			end,
+		}),
+	},
+})
 
-return ShopInterface
+export type ShopInterface = typeof(ShopInterface) & Interface.Interface
+return Interface.new(ShopInterface, stream) :: ShopInterface
 ```
 
 `coins` is an atom: a value the screen follows. Change it and the text changes, with no code to
@@ -191,6 +194,7 @@ one thing, and says when the button is pressed.
 ```luau title="ShopController.luau"
 --!strict
 
+const Controller = require("@addons/client/controller")
 const ShopInterface = require("@features/Shop/ShopInterface")
 const ShopNetwork = require("@features/Shop/ShopNetwork")
 const Input = require("@pkg/input")
@@ -199,10 +203,11 @@ const Tome = require("@pkg/tome")
 const toggle = Input.new("B", Enum.KeyCode.ButtonY)
 
 const ShopController = {}
+ShopController.__index = ShopController
 
-function ShopController.init()
+function ShopController.on_init(self: ShopController)
 	toggle.pressed:connect(function()
-		ShopInterface.open:set(not ShopInterface.open:get())
+		ShopInterface:toggle()
 	end)
 
 	ShopInterface.buy:connect(function(item: any)
@@ -212,15 +217,19 @@ function ShopController.init()
 	end)
 end
 
-function ShopController:start()
+function ShopController.on_start(self: ShopController)
 	const data = Tome.client("PlayerData"):await()
 	data:observe("coins", function(coins)
 		ShopInterface.coins:set(coins)
 	end)
 end
 
-return ShopController
+export type ShopController = typeof(ShopController)
+return Controller.new(ShopController, { "ShopInterface" }) :: ShopController
 ```
+
+An interface is closed until something opens it, which `:toggle()` does here. The list at the end names
+what has to be ready first: the controller starts after its interface.
 
 The client reads its save with `Tome.client`. Nobody sends the new number of coins after a purchase:
 the save goes to its player by itself, and `observe` calls you each time it changes.
@@ -230,13 +239,13 @@ the save goes to its player by itself, and `observe` calls you each time it chan
 
 ## Play
 
-Run `embr run dev`, connect Rojo and press Play. Press B and buy the sword: 100 coins become 50. Try
+Run `every dev`, connect Rojo and press Play. Press B and buy the sword: 100 coins become 50. Try
 again, and the server says no.
 
 Then run the checks, the same ones GitHub runs:
 
 ```console
-embr run verify
+every verify
 ```
 
 ## Where to go from here

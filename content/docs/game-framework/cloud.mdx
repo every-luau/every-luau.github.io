@@ -17,27 +17,47 @@ description = "Unlocks VIP benefits."
 price = 99
 ```
 
-`embr run sync` makes it on Roblox, and your code finds its id at `Products.passes.vip.id`. A new price
+`every sync` makes it on Roblox, and your code finds its id at `Products.passes.vip.id`. A new price
 is a line you change, and Git remembers what it was.
 
 ## Set it up once
 
-`embr run setup` asks for your game, then opens the page of Roblox that makes an API key, with every
+`every setup` asks for your game, then opens the page of Roblox that makes an API key, with every
 permission ticked already. Give the key a name, create it, and paste it in the `.env` file that setup
-made. That file is never committed. If something does not work, `embr run doctor` says what is missing.
+made. That file is never committed. If something does not work, `every doctor` says what is missing.
 
-Does your game already sell things? `embr run import` brings them into `cloud.toml`.
+Does your game already sell things? `every import` brings them into `cloud.toml`.
 
 ## Then, each time
 
 1. Change `cloud.toml`.
-2. Look at what would happen with `embr run plan`. It changes nothing.
-3. Do it with `embr run sync`. It shows the plan again and asks first.
+2. Look at what would happen with `every plan`. It changes nothing.
+3. Do it with `every sync`. It shows the plan again and asks first.
 4. Commit `cloud.toml`, `cloud.lock.json` and the modules it wrote, together.
 
 <Callout type="warn" title="This is the real game">
   `sync` and `wait` change what players see. `plan` changes nothing.
 </Callout>
+
+## Or by itself
+
+You change prices all day, and forget to sync? Add this, and each save of `cloud.toml` goes to the game
+you chose in `every dev`, after 3 quiet seconds:
+
+```toml
+[settings]
+auto_sync = true
+```
+
+`auto_sync = "test"` always sends it to your [test game](#a-test-game), and `"prod"` to the real one.
+
+- **Only what you just edited goes out.** A price somebody changed on the Creator Hub stays.
+- **It never takes anything away, and never pays.** An item you delete and a badge that costs Robux wait
+  for `every sync`.
+- What you edited while `every dev` was closed waits for `every sync` too. It says so when it starts.
+- What has `after_publish` goes out once the place is published.
+
+Players see it at once, so write the final price before you save.
 
 ## What goes in the file
 
@@ -90,8 +110,31 @@ universe = 456
 places = { lobby = 321, arena = 654 }
 ```
 
-`embr run sync --env test` gives your test game its own passes and products. The same build works in
+`every sync --env test` gives your test game its own passes and products. The same build works in
 both games: `Products` picks the right ids by itself.
+
+### One game for each person
+
+Two people who test in the same game erase each other's work. Give each one a game:
+
+```toml
+[env.ana]
+universe = 457
+places = { lobby = 322, arena = 655 }
+
+[env.ben]
+universe = 458
+places = { lobby = 323, arena = 656 }
+```
+
+`every dev` then asks which environment you work on: `prod`, `ana` or `ben`. `prod` is always the game of
+`[experience]`. You can say it at once with `every dev --env ana`, and `every studio`, `every game` and
+`every dashboard` work the same way.
+
+<Callout type="warn" title="Never put the ids of a test game in [experience]">
+  Releases publish there. You do not have to change `cloud.toml` to work on your own game: Rojo accepts a
+  place in all its environments.
+</Callout>
 
 ## Change a price when the update is out
 
@@ -114,10 +157,10 @@ after_publish = true
 | `"arena"` | this place of `places` |
 | `["root", "arena"]` | all of them |
 
-1. Edit `cloud.toml`, then `embr run sync`. It notes the published version of the places,
+1. Edit `cloud.toml`, then `every sync`. It notes the published version of the places,
    and leaves the item as it is.
 2. Publish the places, from Studio or anywhere else. A save that is not published does not count.
-3. `embr run sync` again: the change goes out. `embr run wait` does this step by itself, it
+3. `every sync` again: the change goes out. `every wait` does this step by itself, it
    looks every 30 seconds until the places are published.
 
 - **Sync before you publish.** Only a publish that comes after the first sync counts.
@@ -141,5 +184,5 @@ after_publish = true
   `--archive` archives it.
 
 In CI, `sync` needs `--yes` and the `ROBLOX_API_KEY` environment variable.
-`embr run cloud check` fails when `cloud.toml` is wrong or a module is not up to date, and
-`embr run cloud generate` only writes the modules, without Roblox.
+`every cloud check` fails when `cloud.toml` is wrong or a module is not up to date, and
+`every cloud generate` only writes the modules, without Roblox.

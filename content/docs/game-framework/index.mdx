@@ -10,8 +10,8 @@ cheater must not set the price of a sword. A purchase has to be given once, even
 the receipt twice. You usually write all of it again for each project, and find the mistakes when
 players do.
 
-Game Framework is a repository you copy that has all of it done. You open `src/features`, and you
-write the game.
+Game Framework has all of it done. One command makes your game with everything inside, you open
+`src/features`, and you write the game.
 
 ## What it looks like
 
@@ -21,19 +21,22 @@ This is a whole server file. It gives ten coins to each player who joins, and sa
 --!strict
 
 const Profile = require("@addons/server/profile")
+const Service = require("@addons/server/service")
 
 const WelcomeService = {}
+WelcomeService.__index = WelcomeService
 
-function WelcomeService:player_added(player: Player)
+function WelcomeService.on_player_added(self: WelcomeService, player: Player)
 	const page = Profile:open(player):await()
 	page:increment("coins", 10):commit("welcome")
 end
 
-return WelcomeService
+export type WelcomeService = typeof(WelcomeService)
+return Service.new(WelcomeService, {}) :: WelcomeService
 ```
 
 Nothing registers this file or connects `PlayerAdded`, and there is no DataStore to open. Its name
-ends with `Service`, so it runs on the server. It has a `player_added` method, so the framework
+ends with `Service`, so it runs on the server. It has an `on_player_added` method, so the framework
 calls it.
 
 ## What you no longer write
@@ -44,7 +47,9 @@ calls it.
 | RemoteEvents, and checks on everything a client sends | one line per remote, see [Network](/game-framework/network) |
 | DataStores, retries and session locks | one field in a schema, see [Saved Data](/game-framework/saved-data) |
 | `ProcessReceipt` | `gives = { coins = 1000 }` in a file, see [Selling](/game-framework/selling) |
-| passes and products made by hand on the Creator Hub | `embr run sync`, see [Cloud](/game-framework/cloud) |
+| passes and products made by hand on the Creator Hub | `every sync`, see [Cloud](/game-framework/cloud) |
+| `WaitForChild`, and names you hope are right | your editor knows what is in Studio, see [Types from Studio](/game-framework/studio-types) |
+| the checks that run on GitHub | they come with the game, see [CI](/game-framework/ci) |
 | an admin panel and a debug menu | both are there, see [Admins and Debug](/game-framework/admin-and-debug) |
 
 A [lint](/game-framework/rules) also reads your code, and refuses the mistakes that get a game

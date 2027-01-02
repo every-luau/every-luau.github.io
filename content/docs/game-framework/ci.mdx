@@ -1,0 +1,66 @@
+---
+source: "https://github.com/every-luau/every-luau.github.io/blob/main/content/docs/game-framework/ci.mdx"
+title: CI
+description: GitHub checks your game at each push, and it is installed already.
+icon: ShieldCheck
+---
+
+You push, go to bed, and the game does not build anymore. With a CI, GitHub runs the checks for you at
+each push on `main` and on each pull request, and sends you an email when one fails.
+
+A game made with `every create` has it from its first commit. Push it to GitHub, and it runs:
+
+```console
+gh repo create MyGame --private --source . --push
+```
+
+## What it checks
+
+The same as `every verify`, then it builds the game:
+
+| Step | It fails when |
+| --- | --- |
+| Check routes and requires | a file goes to the wrong side, a require is broken, or `cloud.toml` is wrong |
+| Lint | the code breaks one of the [rules](/game-framework/rules) |
+| Test | the tools of the project do not work |
+| Typecheck | the types are wrong |
+| Build | the place cannot be made |
+
+A file that is not formatted is only a warning. The tests of `every test` need Studio, so they only run on
+your computer.
+
+Run `every verify` before you push, and the CI has nothing new to tell you.
+
+## The files
+
+| File | What it does |
+| --- | --- |
+| `.github/workflows/ci.yml` | the checks above |
+| `.github/workflows/release.yml` | puts a [release](/game-framework/releases) online |
+| `.github/actions/setup/action.yml` | installs the tools for the two others |
+
+They are missing in your game? This puts them back, and leaves the ones you have alone:
+
+```console
+every ci
+```
+
+`every doctor` says when they are not there, and `every update` keeps them up to date.
+
+## Let it publish too
+
+The checks need no key. Releases do, because they change the game on Roblox:
+
+```console
+gh secret set ROBLOX_API_KEY
+```
+
+It asks for the key, and GitHub keeps it secret. Add `DISCORD_WEBHOOK` the same way to
+[tell your Discord](/game-framework/releases#tell-your-discord).
+
+## When it is red
+
+- **It works on your computer?** You probably forgot to commit something. Look at `git status`: the
+  packages of `src/packages` and `game.lock.json` have to be there.
+- **A require is not found.** GitHub sees capitals and Windows does not: `ShopService` is not `Shopservice`.
+- **Anything else.** Open the run on GitHub. The name of the step that failed is the command to run here.

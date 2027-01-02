@@ -1,0 +1,58 @@
+---
+source: "https://github.com/every-luau/every-luau.github.io/blob/main/content/docs/game-framework/studio-types.mdx"
+title: Types from Studio
+description: Your editor knows every instance of your game, and tells you when a name is wrong.
+icon: Blocks
+---
+
+You rename a door in Studio, and a script still looks for the old name. Nothing says so until a player
+walks up to the door. Here, the line turns red in your editor:
+
+```luau
+Stream.child(workspace, "Map"):child("Door"):property("Color")
+```
+
+`Map`, `Door` and `Color` are all checked, and suggested as you type. So is `workspace.Map.Door`.
+
+## How it gets there
+
+1. `every setup` puts the plugin [every-plugin](https://github.com/every-luau/every-plugin) in Studio.
+   `every plugin` does only that.
+2. Run `every dev`, and open your place.
+3. Studio asks once if the plugin may talk to `localhost`. Say yes: nothing leaves your computer.
+
+From there, each change in Studio goes to `game.lock.json`. **Commit this file**, so that GitHub and the
+people you work with have the same types.
+
+## Find an instance
+
+| You want | Write |
+| --- | --- |
+| a child, then its child | `Stream.child(workspace, "Map"):child("Door")` |
+| a name somewhere below | `Stream.child(workspace, "Map"):descendant("Title")` |
+| everything in the game with this name | `stream.instance("Door")` |
+| a ScreenGui of StarterGui | `stream.ui("ShopUI")`, see [Interfaces](/game-framework/interfaces#you-prefer-to-draw-in-studio) |
+
+`Stream` is the [library](/libraries/stream), at `@pkg/stream`. `stream` is the addon
+`@addons/client/stream`, on the client only. All of them follow what comes and goes, so a door that
+streams in later is found too.
+
+## When the name is not in Studio
+
+Something made by your code has no type yet. Give its class:
+
+```luau
+Stream.child(character, "Sword", "Tool")
+Stream.child(folder, name, "Instance")
+```
+
+`Humanoid` and `HumanoidRootPart` are always known.
+
+## Good to know
+
+- **Two instances with the same name** become one type with both: `Frame | TextLabel`. `IsA` picks one.
+  A child that only some of them have can be nil.
+- **A child named like a property**, such as `Text`, has no type. Rename it.
+- VS Code sometimes asks to reload after a big change in Studio. Say yes.
+- The plugin does more: it finds scripts that look like a backdoor and parts that fall, copies an
+  interface as Design code, and opens the files of a feature.

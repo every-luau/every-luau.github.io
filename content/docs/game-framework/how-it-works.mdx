@@ -10,14 +10,15 @@ when you want to change the framework itself.
 
 ## From your file to Studio
 
-You save `ShopService.luau`. `embr dev` sees it, and three tools pass it along:
+You save `ShopService.luau`. `every dev` sees it, and three tools pass it along:
 
 1. **rogen** reads its name and decides where it goes. `Service` means the server.
 2. **larvae** makes it plain Luau: `const` becomes something Roblox reads, and `@pkg/signal` becomes a
    path of the game.
 3. **Rojo** sends the result to Studio, or puts it in `game.rbxl`.
 
-**embr** installs all of them and runs the commands. **Lune** runs the scripts of the project, and
+**embr** installs all of them. You never call it, `every` does: `every verify` is the script `verify` of
+`ember.toml`, which the CI runs with `embr run verify`. **Lune** runs the scripts of the project, and
 **Lest** the tests.
 
 ## When the game starts
@@ -25,11 +26,13 @@ You save `ShopService.luau`. `embr dev` sees it, and three tools pass it along:
 Each side has one script, the Loader, in `src/bootstrap`. In order, it:
 
 1. requires every module of your features, and a few addons
-2. calls each `init`, one at a time, the highest `priority` first
-3. opens the network, once every `init` is done
-4. calls every `start`, all at once
-5. connects the other methods, such as `player_added`
-6. shows the interfaces, on the client
+2. calls each `on_init`, one at a time: what a module names in its list first, then the highest `priority`
+3. opens the network, once every `on_init` is done
+4. calls every `on_start`, all at once
+5. connects the other methods, such as `on_player_added`
+
+A third Loader runs the [providers](/game-framework/providers) in ReplicatedFirst, before the others. It
+waits for the packages to arrive, then does the same.
 
 A module that fails prints its error, and does not stop the others.
 
@@ -41,13 +44,13 @@ A module that fails prints its error, and does not stop the others.
 | `src/addons/shared/` | modules for both sides | `ReplicatedStorage/Addons` |
 | `src/addons/server/` | server modules | `ServerScriptService/Addons` |
 | `src/addons/client/` | client modules | `StarterPlayerScripts/Addons` |
-| `src/bootstrap/` | the two Loaders | `Loader` of each side |
+| `src/bootstrap/` | the Loader of each side, and the one of ReplicatedFirst | `Loader` of each side |
 | `src/packages/` | what embr installs: `shared`, `server`, `luau` | `Packages`, `LuauPackages` |
 | `src/automations/` | the commands for Roblox, the packages and the lint rules | never |
 | `lune/` | small scripts of the project | never |
 | `tests/` | Lest specs | never |
 | `packages.toml` | the packages you add and the tools | never |
-| `patches/` | our changes to packages that are not ours, applied by `embr install` | never |
+| `patches/` | our changes to packages that are not ours, applied by `every install` | never |
 | `cloud.toml` | passes, products, configs and assets | through generated modules |
 
 ## Do not edit these
@@ -56,38 +59,42 @@ Something writes them, and would erase your change:
 
 | File | Written by |
 | --- | --- |
-| `src/addons/shared/products.luau`, `configs.luau`, `assets.luau` | `embr run cloud generate`, from `cloud.toml` |
-| `cloud.lock.json` | `embr run sync` |
-| packages and tools of `ember.toml`, `.packages.sync`, `ember.lock` | `embr run packages`, from `packages.toml` |
-| `src/packages/` | `embr install` |
-| `default.project.json`, `sourcemap.json`, `dist/`, `.larvae/`, `game.rbxl` | the build |
+| `src/addons/shared/products.luau`, `configs.luau`, `assets.luau` | `every cloud generate`, from `cloud.toml` |
+| `cloud.lock.json` | `every sync` |
+| packages and tools of `ember.toml`, `.packages.sync`, `ember.lock` | `every packages`, from `packages.toml` |
+| `src/packages/` | `every install` |
+| `game.lock.json` | `every dev`, from [what is in Studio](/game-framework/studio-types) |
+| `every.lock.json` | `every update` |
+| `default.project.json`, `sourcemap.json`, `dist/`, `.larvae/`, `.places/`, `game.rbxl` | the build |
 
 The scripts and the indices of `ember.toml` are written by hand.
 
 ## On GitHub
 
-- `ci.yml`: the same checks as `embr run verify`, on `main` and on pull requests.
-- `release.yml`: builds the place, attaches it to a published release, and when `cloud.toml` has a `repository`, syncs `cloud.toml`, publishes the code to the game, tells Discord and commits the new ids. A pre-release goes to `[env.test]`. In return, `embr dev` makes a release when the place is published. See [Releases](/game-framework/releases).
+- `ci.yml` runs the checks of `every verify` and the build, on `main` and on pull requests. See
+  [CI](/game-framework/ci).
+- `release.yml` puts a release online, in every place. See [Releases](/game-framework/releases).
 
-Both only install the tools, with `.github/actions/setup`: the packages are committed in `src/packages`, so commit them after `embr run packages`. `release.yml` needs the secret `ROBLOX_API_KEY`, and `DISCORD_WEBHOOK` for Discord.
+Both only install the tools, with `.github/actions/setup`: the packages are committed in `src/packages`, so
+commit them after `every packages`.
 
 ## Tests
 
 | Folder | Runs with | For |
 | --- | --- | --- |
 | `tests/unit` | `lest run unit` | plain Luau, with no Roblox globals. |
-| `tests/lune` | `embr run specs` | `src/automations` |
-| `tests/engine` | `embr test` | anything that needs the engine. It opens Studio |
+| `tests/lune` | `every specs` | `src/automations` |
+| `tests/engine` | `every test` | anything that needs the engine. It opens Studio |
 
-After a change in `src/automations`, run `embr run specs`. After a change of an addon or a Loader, run `embr test` too.
+After a change in `src/automations`, run `every specs`. After a change of an addon or a Loader, run `every test` too.
 
 ## If something is strange
 
-- Roblox copies `StarterPlayerScripts` to each player piece by piece. The Loader waits for `Addons` and `Features` before it requires a client module: keep that order. The tests of `embr test` do not see this, only a real playtest does.
+- Roblox copies `StarterPlayerScripts` to each player piece by piece. The Loader waits for `Addons` and `Features` before it requires a client module: keep that order. The tests of `every test` do not see this, only a real playtest does.
 - `client_relative_requires` in `larvae.toml` lets a client module require another one. Leave it on.
 - `lune run` cannot read `const`. Run game code through a spec.
 - Do not run `larvae fmt` on `src/automations` or `lune/`: it writes `const`.
 - larvae stops a lint rule after a million steps, which counts the patterns of `string.find`. Keep the rules of `guard` cheap.
-- `os error 32` during `embr install` means the editor holds larvae open. In VS Code, `larvae.path` must be `~/.larvae/bin/larvae.exe`, not the shim of embr. After a new version of larvae or Rojo, close the editor and run `embr run lsp`.
-- `embr install` takes a minute or two when packages changed. Without a change, `embr install --locked` takes seconds.
+- `os error 32` during `every install` means the editor holds larvae open. In VS Code, `larvae.path` must be `~/.larvae/bin/larvae.exe`, not the shim of embr. After a new version of larvae or Rojo, close the editor and run `every lsp`.
+- `every install` takes a minute or two when packages changed. Without a change, it takes seconds.
 - An id of 0 in `products.luau` is an item that was never synced.

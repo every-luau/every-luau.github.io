@@ -17,11 +17,11 @@ library that does it.
 ## Add another package
 
 ```console
-embr run add wally:axp3cter/lync
+every add wally:axp3cter/lync
 ```
 
 This adds a line to `packages.toml` and installs it. You can write the line yourself instead, and
-`embr dev` installs it when you save:
+`every dev` installs it when you save:
 
 ```toml title="packages.toml"
 [wally]
@@ -29,7 +29,7 @@ lync = "axp3cter/lync@^"
 ```
 
 The left side is the name you require, `@pkg/lync`, in snake_case. To take a package away, use
-`embr run remove lync`.
+`every remove lync`.
 
 Before you add one, look twice at [What to Use](/game-framework/what-to-use). Two libraries that do the
 same thing make a game harder to read, and players download both.
@@ -41,4 +41,4 @@ same thing make a game harder to read, and players download both.
   Taking the line away keeps that version.
 - What `embr add` or `embr update` writes in `ember.toml` comes back to `packages.toml`, which wins when
   both changed.
-- The `every/*` packages need `embr auth login`.
+- The `every/*` packages need `every login`.

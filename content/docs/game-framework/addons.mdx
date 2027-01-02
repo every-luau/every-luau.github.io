@@ -23,7 +23,9 @@ it, read it, change it.
 | the ids of what you sell | `@addons/shared/products` |
 | a value from `cloud.toml` | `@addons/shared/configs` |
 | the id of an image or a sound | `@addons/shared/assets`. It exists once something is uploaded |
-| a frame that fits every screen | `@addons/client/interfaces` |
+| to make a service, a controller or a provider | `@addons/server/service`, `@addons/client/controller`, `@addons/shared/provider`, see [Features](/game-framework/features) |
+| to show something, and a frame that fits every screen | `@addons/client/interface`, see [Interfaces](/game-framework/interfaces) |
+| a ScreenGui of StarterGui, or an instance by its name | `@addons/client/stream`, see [Types from Studio](/game-framework/studio-types) |
 | to count visits of the shop | `@addons/shared/shop_visit` |
 | a value or a button in the debug screen | `@addons/server/debug`, `@addons/client/debug` |
 | a class with a Void of its own | `@addons/shared/destroyable` |
@@ -41,5 +43,5 @@ the others, and `remotes` opens the network. You have nothing to do.
 
 ## Make one
 
-Most of the time, make a feature instead. An addon is for something every feature uses. Its `init` only
+Most of the time, make a feature instead. An addon is for something every feature uses. Its `on_init` only
 runs if a Loader adds it, so add it in `src/bootstrap`.

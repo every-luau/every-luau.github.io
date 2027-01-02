@@ -5,7 +5,7 @@ description: The mistakes the framework refuses, and why each one hurts.
 icon: ShieldCheck
 ---
 
-Some mistakes work perfectly until the day someone finds them. `embr run lint` finds them first. When it
+Some mistakes work perfectly until the day someone finds them. `every lint` finds them first. When it
 stops you, fix the code: a comment cannot turn a rule off.
 
 ## So nobody cheats
@@ -43,7 +43,7 @@ thinking about it.
 | `invoke_client` | InvokeClient, which blocks the server when the client never answers |
 | `endless_connection` | a connection made again and again that never ends |
 | `kept_players` | a table that keeps players after they left |
-| `missed_players` | PlayerAdded alone, which misses the players already there. Use `player_added` |
+| `missed_players` | PlayerAdded alone, which misses the players already there. Use `on_player_added` |
 | `loop_without_rest` | an endless loop with no wait |
 | `search_each_frame` | the whole place searched at every frame |
 

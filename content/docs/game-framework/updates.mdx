@@ -1,0 +1,41 @@
+---
+source: "https://github.com/every-luau/every-luau.github.io/blob/main/content/docs/game-framework/updates.mdx"
+title: Updates
+description: Get the new versions of the framework without losing what you changed.
+icon: Layers
+---
+
+Your game is a copy of the framework, and you may have changed some of it. An update brings in what is
+new, and keeps what is yours.
+
+```console
+every update
+```
+
+1. Commit your work first. It refuses to start otherwise.
+2. It shows what is new and which files change, then asks.
+3. It installs the packages and runs the checks.
+4. Play your game, then commit. Nothing is committed for you.
+
+Your features, `cloud.toml` and the ids of your game are never touched.
+
+If you and the framework changed the same line, the file keeps both, between `<<<<<<<` and `>>>>>>>`.
+Keep the one you want, then run `every install` and `every verify`.
+
+## Before and after
+
+| You want to | Command |
+| --- | --- |
+| know your version, and the newest one | `every version` |
+| see what an update would do | `every update --dry-run` |
+| take a version you choose | `every update --to 0.1.2` |
+| see what you changed in the framework | `every diff`, or `every diff --full` with the lines |
+| find what is wrong | `every doctor` |
+
+You do not like the update? Before you commit, this takes you back:
+
+```console
+git restore --source=HEAD --staged --worktree .
+```
+
+`every.lock.json` holds the version of your game. Commit it.

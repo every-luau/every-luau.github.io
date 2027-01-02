@@ -21,8 +21,9 @@ understand this page.
 | what the window looks like | `ShopInterface`, see [Interfaces](/game-framework/interfaces) | uses the network, or requires its controller |
 | a new message between client and server | `ShopNetwork`, see [Network](/game-framework/network) | |
 | a number you will want to tune | `ShopConstants` | holds a secret: every client can read it |
+| a loading screen | `LoadingProvider`, see [Loading Screens](/game-framework/providers) | requires a controller or an interface |
 
-`embr run new Shop` makes all five. Delete the ones you do not need: a feature with only a Service is
+`every new Shop` makes the first five. Delete the ones you do not need: a feature with only a Service is
 fine.
 
 A game with [several places](/game-framework/places) has a folder for each one, with its features inside.
@@ -33,6 +34,7 @@ A game with [several places](/game-framework/places) has a folder for each one, 
 | --- | --- |
 | `ShopService.luau`, or anything in `server/` | the server |
 | `ShopController.luau`, `ShopInterface.luau`, or anything in `client/` | the client |
+| `LoadingProvider.luau` | ReplicatedFirst, which runs before the rest |
 | anything else, or in `shared/` | both |
 
 For a single file, `Shop@server.luau` works too. When in doubt, `rogen where <file>` tells you.
@@ -44,47 +46,82 @@ For a single file, `Shop@server.luau` works too. When in doubt, `rogen where <fi
 
 ## What the framework calls for you
 
-A module is a plain table. Add one of these methods and it gets called. There is nothing to connect,
+A service, a controller, an interface and a provider have the same shape: a table, its `on_` methods, its
+type, and `new` at the end. Write one of these methods and it gets called. There is nothing to connect,
 and nothing to disconnect.
 
 ```luau title="ShopService.luau"
-const ShopService = {}
+--!strict
 
-function ShopService.init()
+const Service = require("@addons/server/service")
+const ShopNetwork = require("@features/Shop/ShopNetwork")
+
+const ShopService = {}
+ShopService.__index = ShopService
+
+function ShopService.on_init(self: ShopService)
 	ShopNetwork.Buy:on_invoke(function(player, item)
-		return ShopService.buy(player, item)
+		return self:buy(player, item)
 	end)
 end
 
-function ShopService:player_added(player: Player)
+function ShopService.on_player_added(self: ShopService, player: Player)
 	print(`{player.Name} can shop`)
 end
 
-return ShopService
+function ShopService.buy(self: ShopService, player: Player, item: string): boolean
+	return false
+end
+
+export type ShopService = typeof(ShopService)
+return Service.new(ShopService, {}) :: ShopService
 ```
+
+| File | Ends with | From |
+| --- | --- | --- |
+| `*Service` | `Service.new(ShopService, {})` | `@addons/server/service` |
+| `*Controller` | `Controller.new(ShopController, {})` | `@addons/client/controller` |
+| `*Interface` | `Interface.new(ShopInterface, stream)` | `@addons/client/interface` |
+| `*Provider` | `Provider.new(LoadingProvider, {})` | `@addons/shared/provider` |
+
+Without `new`, no `on_` method is called. `ShopConstants` and `ShopNetwork` have none, so they stay plain
+modules.
 
 | You want to | Write |
 | --- | --- |
-| connect remotes and set up products | `init(self)` |
-| use the other features | `start(self)` |
-| do something for each player | `player_added(self, player)`, `player_removing(self, player)` |
-| do something at each spawn | `character_added(self, player, character)`, `character_removing(self, player, character)` |
-| do something every frame | `heartbeat(self, delta_time)`, or `pre_simulation` and `post_simulation` |
-| move the camera or the screen every frame | `pre_render(self, delta_time)` or `pre_animation`, on the client only |
-| finish something before the server closes | `closing(self)`, on the server only. The server waits for it |
+| connect remotes and set up products | `on_init(self)` |
+| use the other features | `on_start(self)` |
+| do something for each player | `on_player_added(self, player)`, `on_player_removing(self, player)` |
+| do something at each spawn | `on_character_added(self, player, character)`, `on_character_removing(self, player, character)` |
+| do something every frame | `on_heartbeat(self, delta_time)`, or `on_pre_simulation` and `on_post_simulation` |
+| move the camera or the screen every frame | `on_pre_render(self, delta_time)` or `on_pre_animation`, on the client only |
+| wait for everything in the place to arrive | `on_loaded(self)`, on the client only |
+| finish something before the server closes | `on_closing(self)`, on the server only. The server waits for it |
+| know when an interface opens or closes | `on_open(self)`, `on_close(self)`, in an interface only |
 
-`player_added` also runs for the players who were there first, which `Players.PlayerAdded` forgets.
+`on_player_added` also runs for the players who were there first, which `Players.PlayerAdded` forgets.
 
-### init or start?
+An interface has no `on_init`. It has `new(ui)` instead, see [Interfaces](/game-framework/interfaces).
 
-`init` runs one module at a time, before the network opens. It is the place to say what you listen
+### on_init or on_start?
+
+`on_init` runs one module at a time, before the network opens. It is the place to say what you listen
 to. If it waits, the whole game waits, so keep it short.
 
-`start` runs for all modules at once, when every `init` is done. Everything is ready, and you can wait
-as long as you like.
+`on_start` runs for all modules at once, when every `on_init` is done. Everything is ready, and you can
+wait as long as you like.
 
-If one module must init before another, name it in `dependencies = { Other }`, or give it a higher
-`priority`. The default is 0. You will rarely need either.
+### One before the other
+
+The list given to `new` has the names of the modules to init first:
+
+```luau
+return Service.new(ShopService, { "InventoryService" }) :: ShopService
+```
+
+A name that does not exist stops the start of the game, and the error says which one. Among the modules
+that do not wait for each other, the highest `priority` goes first: `ShopService.priority = 10`. The
+default is 0, and you will rarely need it.
 
 ## Require something
 
@@ -97,11 +134,11 @@ Always use an alias, never `script.Parent`:
 | `@addons/server/profile` | the [addons](/game-framework/addons) |
 | `@serverpkg/...`, `@luau/png` | server only packages, and packages in pure Luau |
 
-A client file that requires a server one fails `embr run check`, before it fails in the game.
+A client file that requires a server one fails `every check`, before it fails in the game.
 
 ## Code style
 
-`embr fmt` takes care of the layout. The rest is habit:
+`every fmt` takes care of the layout. The rest is habit:
 
 - Start each file with `--!strict`.
 - Use `const`, and `local` only for what is assigned again.

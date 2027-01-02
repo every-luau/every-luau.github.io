@@ -12,7 +12,7 @@ You need four things:
 - [Roblox Studio](https://create.roblox.com/docs/studio/setup)
 - [Git](https://git-scm.com/downloads)
 - [VS Code](https://code.visualstudio.com), to write the code. Accept the extensions it recommends when you open the folder
-- [embr](https://github.com/ember-luau/ember/releases/latest) 1.1.0 or later, which installs everything else
+- [embr](https://github.com/ember-luau/ember/releases/latest) 1.1.0 or later, which installs the rest
 
 To install embr, download it for your system and run this in the folder of the download. On Windows:
 
@@ -25,23 +25,28 @@ Open a new terminal. If `embr --version` answers, you are ready.
 ## Install
 
 ```console
-git clone https://github.com/every-luau/game-framework.git
-cd game-framework
-embr auth login
-embr run setup
+embx ember:every/every create MyGame
+cd MyGame
+every login
+every setup
 ```
+
+`create` makes the folder of your game, with the newest version of the framework and a first commit.
+`embx` comes with embr, and runs a tool that is not installed yet. From here, you only type `every`, in the
+folder of the game.
 
 The login opens your browser. The [libraries](/libraries) of every-luau need it.
 
-`setup` installs the packages, the tools and the Rojo plugin of Studio, so restart Studio if it was
-open. Then it asks for your game, its GitHub repository and your Roblox key. You can skip any
-question: run `embr run setup` again later, and it only asks for what is missing.
+`setup` installs the packages, the tools and two plugins of Studio: Rojo, which brings your code in, and
+`every-plugin`, which tells your editor [what is in Studio](/game-framework/studio-types). Restart Studio
+if it was open. Then it asks for your game, its GitHub repository and your Roblox key. You can skip any
+question: run `every setup` again later, and it only asks for what is missing.
 
 ## See it run
 
 ```console
-embr run new Hello
-embr run dev
+every new Hello
+every dev
 ```
 
 The first command makes a feature with a window and a button. The second keeps running: it
@@ -57,10 +62,34 @@ That is all there is to it from now on: write, save, play.
   Delete the folder `src/features/Hello`. A feature is only a folder, nothing else knows about it.
 </Callout>
 
-## Make it yours
+## Put it on GitHub
 
-Your game is your own copy of the repository. Give `embr run setup` the GitHub repository of your
-game: [releases](/game-framework/releases) need it. Your code stays in `src/features`.
+```console
+gh repo create MyGame --private --source . --push
+```
+
+The [CI](/game-framework/ci) is in your game already: GitHub checks it at each push. Then give the
+repository to `every setup`, because [releases](/game-framework/releases) need it.
+
+## On another computer
+
+The game is on GitHub, and you or a friend want to work on it from a computer that has only embr:
+
+```console
+git clone https://github.com/you/MyGame.git
+cd MyGame
+embx ember:every/every login
+embx ember:every/every setup
+```
+
+From there, `every` works. If it ever says that it is not installed, run `embr install` in the folder: the
+game moved to a newer version.
+
+## Later
+
+The framework gets better while you work on your game. `every update` brings in the new version and keeps
+your changes, see [Updates](/game-framework/updates). Something does not work? `every doctor` looks for
+what is missing.
 
 <Cards>
   <Card title="Your First Feature" href="/game-framework/first-feature" description="Make a real one: a shop that sells a sword." />

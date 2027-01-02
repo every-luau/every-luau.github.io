@@ -14,7 +14,7 @@ price = 99
 gives = { coins = 1000 }
 ```
 
-Run `embr run sync`. The product now exists on Roblox, and whoever buys it gets 1,000 coins in their
+Run `every sync`. The product now exists on Roblox, and whoever buys it gets 1,000 coins in their
 save, once, even when Roblox sends the receipt twice.
 
 All that is left is the button, on the client:
@@ -40,10 +40,10 @@ You never copy an id: `Products` has the ones of your game, and of your test gam
 ## Something else that is saved
 
 `gives` only adds numbers. For an item, leave `gives` out and change the page of the buyer in the
-`init` of your Service. No commit here, Transaction does it:
+`on_init` of your Service. No commit here, Transaction does it:
 
 ```luau
-function ShopService.init()
+function ShopService.on_init(self: ShopService)
 	Transaction.product(Products.products.sword.id):set_tome(Profile, function(page)
 		page:insert("owned", "sword")
 	end)
@@ -53,7 +53,7 @@ end
 ## Something that happens now
 
 ```luau
-function ReviveService.init()
+function ReviveService.on_init(self: ReviveService)
 	Transaction.product(Products.products.revive.id):set_handler(function(purchase)
 		return revive(purchase.player)
 	end)
@@ -89,6 +89,6 @@ Badge.new(Products.badges.first_win.id):give(player)
 
 ## Before you sell for real
 
-- An id of 0 is an item that was never synced. Run `embr run sync`.
+- An id of 0 is an item that was never synced. Run `every sync`.
 - Try it in a [test game](/game-framework/cloud#a-test-game) first, with its own products.
 - To change a price only when the update is out, see [`after_publish`](/game-framework/cloud#change-a-price-when-the-update-is-out).

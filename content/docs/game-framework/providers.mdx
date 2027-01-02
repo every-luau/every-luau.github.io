@@ -1,0 +1,60 @@
+---
+source: "https://github.com/every-luau/every-luau.github.io/blob/main/content/docs/game-framework/providers.mdx"
+title: Loading Screens
+description: Run code before the rest of the game has arrived, with a provider.
+icon: Rocket
+---
+
+When a player joins, your features are not there yet. Roblox is still sending them, and shows its own
+loading screen meanwhile. To show yours, you need code that runs first. That is a provider:
+
+```console
+every new Loading Provider
+```
+
+```luau title="LoadingProvider.luau"
+--!strict
+
+const ReplicatedFirst = game:GetService("ReplicatedFirst")
+
+const Provider = require("@addons/shared/provider")
+
+const LoadingProvider = {}
+LoadingProvider.__index = LoadingProvider
+
+function LoadingProvider.on_init(self: LoadingProvider)
+	ReplicatedFirst:RemoveDefaultLoadingScreen()
+	print("show your screen here")
+end
+
+function LoadingProvider.on_loaded(self: LoadingProvider)
+	print("and hide it here")
+end
+
+export type LoadingProvider = typeof(LoadingProvider)
+return Provider.new(LoadingProvider, {}) :: LoadingProvider
+```
+
+Its name ends with `Provider`, so it goes to ReplicatedFirst. `on_loaded` runs once everything in the
+place has arrived. It has all the other [methods of a controller](/game-framework/features#what-the-framework-calls-for-you) too.
+
+## What it can require
+
+| From a provider | |
+| --- | --- |
+| `@pkg/...` and `@addons/shared/...` | yes |
+| the files of both sides, such as `ShopConstants` | yes |
+| another provider | yes |
+| a controller, an interface, `@addons/client/...` | no, they come after it |
+
+`every check` refuses the last ones. That also means no `Interface.new` here: make the screen with
+[Design](/libraries/design).
+
+The other way works. A controller can require a provider, such as to hide the loading screen when the
+menu is ready. It cannot name it in the list of `Controller.new`, where only the modules of the same
+start go.
+
+## Do I need one?
+
+Only for what has to happen first: a loading screen, or the images it shows. Everything else goes in a
+controller. The longer a provider is, the longer the player waits.

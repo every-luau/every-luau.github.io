@@ -29,7 +29,7 @@ const ROLES: { Role } = {
 | 100 | admin | `kick`, `ban`, `unban`, `kill` |
 | 1000 | creator | everything |
 
-A command of your own goes in the `init` of a Service:
+A command of your own goes in the `on_init` of a Service:
 
 ```luau
 Kernel.command({

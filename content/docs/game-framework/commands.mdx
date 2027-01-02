@@ -8,38 +8,52 @@ icon: Terminal
 Most days, you need two:
 
 ```console
-embr dev          # while you work
-embr run verify   # before you push
+every dev      # while you work
+every verify   # before you push
 ```
 
 `dev` builds at each save and sends the result to Studio. `verify` runs the checks GitHub runs, in a few
 seconds.
 
-You do not remember one? `embr start` is a menu: pick what you want to do, and it asks for the rest.
+You do not remember one? `every start` is a menu: pick what you want to do, and it asks for the rest.
 
-`start`, `dev`, `build`, `test`, `fmt` and `serve` work without `run`. The others need it, and
-`embr run` alone lists them all.
+They work from any folder of the game. `every` alone lists them all, and `every update --help` explains
+one.
+
+## Your copy of the framework
+
+| ...do this | Command |
+| --- | --- |
+| make a new game | `embx ember:every/every create MyGame` |
+| get the newest version of the framework | `every update`, see [Updates](/game-framework/updates) |
+| know which version this game has | `every version` |
+| see what this game changed in the framework | `every diff` |
+| know what is wrong, on this computer, in the game or with your key | `every doctor` |
+| put back the checks of GitHub | `every ci`, see [CI](/game-framework/ci) |
 
 ## I want to...
 
 | ...do this | Command |
 | --- | --- |
-| start on a new computer, or finish the setup | `embr run setup` |
-| make a feature | `embr run new Shop` |
-| make a feature that only one place has | `embr run new arena/Race` |
-| add a [place](/game-framework/places) | `embr run place arena` |
-| work on one place, or on two at once | `embr dev arena`, `embr dev lobby arena` |
-| make only one of its files, and the ones it requires | `embr run new Shop Service` |
-| open the game in Studio, play it, or see it on the Creator Hub | `embr run studio`, `embr run game`, `embr run dashboard` |
-| open another place, or the test game | `embr run studio arena`, `embr run studio --env test` |
-| make `game.rbxl` | `embr build` |
-| add or remove a package | `embr run add scope/name`, `embr run remove name` |
+| start on a new computer, or finish the setup | `every login`, then `every setup` |
+| make a feature | `every new Shop` |
+| make a feature that only one place has | `every new arena/Race` |
+| add a [place](/game-framework/places) | `every place arena` |
+| work on one place, or on two at once | `every dev arena`, `every dev lobby arena` |
+| work on your own test game | `every dev --env ana`, see [Cloud](/game-framework/cloud#one-game-for-each-person) |
+| make only one of its files, and the ones it requires | `every new Shop Service` |
+| make a feature that shows a ScreenGui of StarterGui | `every new Shop --ui ShopUI` |
+| make a [loading screen](/game-framework/providers) | `every new Loading Provider` |
+| open the game in Studio, play it, or see it on the Creator Hub | `every studio`, `every game`, `every dashboard` |
+| open another place, or the test game | `every studio arena`, `every studio --env test` |
+| make `game.rbxl` | `every build` |
+| add or remove a package | `every add scope/name`, `every remove name` |
 
-`embr run add wally:scope/name` takes the package from another index.
+`every add wally:scope/name` takes the package from another index.
 
 ## Open a script from Studio
 
-While `embr dev` runs, two Studio plugins can open the files of the game in your editor, at the
+While `every dev` runs, two Studio plugins can open the files of the game in your editor, at the
 right line: [Loggy](https://github.com/every-luau/loggy) when you click an error, and
 [Explora](https://github.com/every-luau/explora) when you double click a script.
 
@@ -52,33 +66,35 @@ They all work on [`cloud.toml`](/game-framework/cloud).
 
 | ...do this | Command |
 | --- | --- |
-| know why it does not work | `embr run doctor` |
-| bring in what the game sells already | `embr run import` |
-| see what would change | `embr run plan` |
-| change it | `embr run sync` |
-| change it, then wait for the place to be published | `embr run wait` |
-| put the game online, in every place | `embr run publish` |
-| put an older version online | `embr run rollback`, `embr run rollback arena` |
+| know why it does not work | `every doctor` |
+| bring in what the game sells already | `every import` |
+| see what would change | `every plan` |
+| change it | `every sync` |
+| change it, then wait for the place to be published | `every wait` |
+| put the game online, in every place | `every publish` |
+| put an older version online | `every rollback`, `every rollback arena` |
 
 ## One check at a time
 
-`verify` runs the first five. When one fails, run it alone while you fix it.
+`verify` formats your files, then runs the next four. When one fails, run it alone while you fix it.
 
 | Command | What it checks |
 | --- | --- |
-| `embr fmt` | formats the code. On GitHub, a file that is not formatted is only a warning |
-| `embr run check` | where files go, what they require, `packages.toml` and `cloud.toml` |
-| `embr run lint` | the [rules](/game-framework/rules) |
-| `embr run typecheck` | the types, with the same errors as your editor |
-| `embr run specs` | the tests of the commands themselves |
-| `embr test` | the tests that need the engine. It opens a Studio of its own |
+| `every fmt` | formats the code. On GitHub, a file that is not formatted is only a warning |
+| `every check` | where files go, what they require, `packages.toml` and `cloud.toml` |
+| `every lint` | the [rules](/game-framework/rules) |
+| `every typecheck` | the types, with the same errors as your editor |
+| `every specs` | the tests of the commands themselves |
+| `every test` | the tests that need the engine. It opens a Studio of its own |
 
 ## Rarely
 
 | Command | What it does |
 | --- | --- |
-| `embr run packages` | brings `packages.toml` and `ember.toml` together, then installs |
-| `embr run lsp` | updates the larvae and Rojo your editor uses |
-| `embr run sourcemap` | writes `sourcemap.json` again |
-| `embr run clean` | deletes what the build writes |
-| `embr run release watch` | makes a GitHub release when the place is published. `embr dev` runs it already |
+| `every install` | installs the packages and the tools |
+| `every packages` | brings `packages.toml` and `ember.toml` together, then installs |
+| `every plugin` | puts [every-plugin](/game-framework/studio-types) in Studio |
+| `every lsp` | updates the larvae and Rojo your editor uses |
+| `every sourcemap` | writes `sourcemap.json` and the types of the instances again |
+| `every clean` | deletes what the build writes |
+| `every release watch` | makes a GitHub release when the place is published. `every dev` runs it already |

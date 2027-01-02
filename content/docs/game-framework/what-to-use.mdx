@@ -87,6 +87,8 @@ end)
 | You want | Use |
 | --- | --- |
 | a window, a HUD, a button | [Design](/libraries/design), in an [interface](/game-framework/interfaces) |
+| a ScreenGui made in Studio | `stream.ui`, see [Interfaces](/game-framework/interfaces#you-prefer-to-draw-in-studio) |
+| a loading screen | a [provider](/game-framework/providers) |
 | to animate it | `Design.spring` when it can change on the way, [AlphaTween](/libraries/alpha-tween) for the rest |
 | `1.5K`, `3:05` or `5 minutes ago` | [Format](/libraries/format) |
 | a key, a combo, a gamepad button | [Input](/libraries/input) |
@@ -122,6 +124,7 @@ end)
 | to call Roblox again when it fails | [Retryer](/libraries/retryer) |
 | to stop a player from spamming | [Ratelimit](/libraries/ratelimit) |
 | to combine or filter values that change | [Stream](/libraries/stream) |
+| to follow an instance that comes and goes | [Stream](/libraries/stream), with its [types](/game-framework/studio-types) |
 
 ## Two that look alike
 
@@ -135,7 +138,7 @@ it.
 **Sync or Profile?** Will the player want it back tomorrow? Then it is the profile. Do not send it
 again with Sync: a client reads its own profile already.
 
-**Observe or `player_added`?** Use the method for players. Observe is for things in the world, such
+**Observe or `on_player_added`?** Use the method for players. Observe is for things in the world, such
 as parts with a tag.
 
 <Callout type="warn" title="Read the page before you write">

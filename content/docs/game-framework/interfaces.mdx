@@ -12,69 +12,142 @@ Here, the text follows the coins:
 
 ```luau
 Design.create("TextLabel", {
-	Text = Design.computed(self.coins, function(coins)
+	Text = Design.computed(ShopInterface.coins, function(coins)
 		return `You have {coins} coins`
 	end),
 })
 ```
 
-`self.coins` is an atom, a value that others can follow. Set it anywhere, and the label is right.
+`ShopInterface.coins` is an atom, a value that others can follow. Set it anywhere, and the label is right.
 
 ## Values go in, clicks come out
 
-An interface is a table in a `*Interface` file. It does not know the server exists. What it shows comes
-in through atoms, and what the player does goes out through signals:
+An interface is an object, in a `*Interface` file. `Interface.new` takes its table and what to show,
+and puts it in a ScreenGui of its own.
+
+It does not know the server exists. What it shows comes in through atoms, and what the player does
+goes out through signals:
 
 ```luau title="ShopInterface.luau"
-const ShopInterface = {
-	open = Design.atom(false),
-	window = true,
+--!strict
 
-	coins = Design.atom(0),
-	buy = Signal.new(),
-}
+const Interface = require("@addons/client/interface")
+const Design = require("@pkg/design")
+const Signal = require("@pkg/signal")
 
-function ShopInterface:render(_void: Design.Void)
-	return Design.create("TextButton", {
-		Size = UDim2.fromOffset(200, 50),
-		Text = "Buy the sword",
-		Activated = function()
-			self.buy:fire("sword")
-		end,
-	})
+const ShopInterface = {}
+ShopInterface.__index = ShopInterface
+
+ShopInterface.window = true
+ShopInterface.coins = Design.atom(0)
+ShopInterface.buy = Signal.new()
+
+function ShopInterface.on_open(self: ShopInterface)
+	print("welcome")
 end
+
+const stream = Design.create("TextButton", {
+	Size = UDim2.fromOffset(200, 50),
+	Text = "Buy the sword",
+	Activated = function()
+		ShopInterface.buy:fire("sword")
+	end,
+})
+
+export type ShopInterface = typeof(ShopInterface) & Interface.Interface
+return Interface.new(ShopInterface, stream) :: ShopInterface
 ```
 
 The controller holds the other end: it sets `ShopInterface.coins`, and listens to
 `ShopInterface.buy`. You can redo the whole screen without touching a rule of the game.
 [Your First Feature](/game-framework/first-feature) has both files in full.
 
+## Open it
+
+**An interface is closed until something opens it**, even one that is always on screen. Its controller
+does it:
+
+```luau title="ShopController.luau"
+function ShopController.on_start(self: ShopController)
+	ShopInterface:open()
+end
+```
+
+Every interface has these, with nothing to write:
+
+| Member | What it does |
+| --- | --- |
+| `:open()`, `:close()`, `:toggle()` | shows and hides it, then calls its `on_open` or its `on_close` |
+| `:destroy()` | calls its `destroy`, then removes it for good |
+| `self.opened` | an atom that says if it is open. Make a `Design.spring` follow it for an animation |
+| `self.gui` | its ScreenGui |
+| `self.void` | what you add to it is cleaned with the interface |
+
+To call `:destroy()` with its type, write a `destroy` in the interface, even an empty one.
+
 ## A window or a HUD?
+
+Set these on its table, before `Interface.new`:
 
 | You want | Write |
 | --- | --- |
-| something always on screen, like the coins | no `open` field at all |
-| something that opens and closes | `open = Design.atom(false)`, then `open:set(true)` from the controller |
-| a window that closes the others when it opens | `window = true` as well |
-| time for a closing animation | `close_time = 0.3`, and a `Design.spring` that follows `self.open` |
-| to be in front of the others | `gui = { DisplayOrder = 5 }`. It takes any property of a ScreenGui |
-
-`render` runs once, when every feature has started. It can return an instance, a stream or a list.
-What you add to its `void` is cleaned with the interface.
+| a window that closes the others when it opens | `ShopInterface.window = true` |
+| something always on screen, like the coins | nothing. Open it in `on_start`, and never close it |
+| time for a closing animation | `ShopInterface.close_time = 0.3` |
+| to be in front of the others | `ShopInterface.properties = { DisplayOrder = 5 }`. It takes any property of a ScreenGui |
 
 ## Every size of screen
 
-Put `Interfaces.fit()` in the children of a frame. You design for 1280x720 in pixels, and it scales to
+Put `Interface.fit()` in the children of a frame. You design for 1280x720 in pixels, and it scales to
 phones and big screens. Give it another resolution if you design for another one.
 
 ## You prefer to draw in Studio?
 
-Then do. Return a clone of your frame, and fill in what changes:
+Then do. Make your ScreenGui in StarterGui, turn its `ResetOnSpawn` off, and ask for the file that
+shows it:
 
-```luau
-return Design(clone, {
-	Design.find "Title" { Text = self.title },
-})
+```console
+every new Shop --ui ShopUI
 ```
+
+`stream.ui` finds the ScreenGui by its name. Then `new` gets it as `ui`, and returns the object:
+
+```luau title="ShopInterface.luau"
+--!strict
+
+const Interface = require("@addons/client/interface")
+const stream = require("@addons/client/stream")
+const Design = require("@pkg/design")
+
+const UI = stream.ui("ShopUI")
+export type UI = stream.InstanceOf<typeof(UI)>
+
+const ShopInterface = {}
+ShopInterface.__index = ShopInterface
+
+function ShopInterface.new(ui: UI)
+	const self = setmetatable({
+		title = Design.atom("Shop"),
+	}, ShopInterface)
+
+	return self
+end
+
+function ShopInterface.on_start(self: ShopInterface, ui: UI)
+	self.void:add(Design(ui.Main.Title, { Text = self.title }))
+end
+
+export type ShopInterface = typeof(ShopInterface.new(...)) & Interface.Interface<typeof(UI)>
+return Interface.new(ShopInterface, UI) :: ShopInterface
+```
+
+Your editor knows `ui.Main.Title`, and a name that is not in Studio is an error before you press Play.
+[Types from Studio](/game-framework/studio-types) says how.
+
+- `on_start`, `on_open`, `on_close` and `destroy` get `ui` too.
+- `new` takes the place of `on_init`, which an interface does not have.
+- `self.void`, `self.gui` and `self:close()` are for after `new`, such as in `on_start`.
+- What `new` puts in `self` is there once the interface is ready. Its controller names it in
+  `Controller.new(ShopController, { "ShopInterface" })`, and can then use `ShopInterface.title`.
 
 [Design](/libraries/design) has the rest: lists, springs, tweens and conditions.

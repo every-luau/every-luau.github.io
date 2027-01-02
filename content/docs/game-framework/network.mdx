@@ -43,7 +43,7 @@ you, and a saved value [goes to its player already](/game-framework/saved-data).
 | `:server()` event | `:fire_client(player, ...)`, `:fire_clients(...)` | `:connect(function(...) end)` |
 | `:client()` query | `:call(...)`, which gives a [Future](/libraries/future) | `:on_invoke(function(player, ...) end)` |
 
-Connect in `init`. The network opens after every `init`, and the framework does it: never call
+Connect in `on_init`. The network opens after every `on_init`, and the framework does it: never call
 `Network.start` or `Lync.start` yourself.
 
 ## What is still up to you
@@ -59,9 +59,9 @@ says how many are too many, here 5 a second:
 ```luau
 const can_buy = Ratelimit(5, 1)
 
-function ShopService.init()
+function ShopService.on_init(self: ShopService)
 	ShopNetwork.Buy:on_invoke(function(player, item)
-		return can_buy(player) and ShopService.buy(player, item)
+		return can_buy(player) and self:buy(player, item)
 	end)
 end
 ```
